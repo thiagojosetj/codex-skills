@@ -45,6 +45,58 @@ def lista(valor):
     return valor
 
 
+def importar(item, criterios, pendencias):
+    """Vincule resultados dos auxiliares sem copiar logs nem inferir aceite."""
+    versao = item.get("versao")
+    if "validacao" in item:
+        rel = item["validacao"]
+        if not isinstance(rel, dict) or "testes_locais" not in criterios:
+            raise ValueError("Validação requer relatório e critério testes_locais")
+        origem = rel.get("versao") or {}
+        etapas = rel.get("etapas")
+        if rel.get("status") not in ("ok", "falhou") or not etapas:
+            pendencias.append("validacao_incompleta")
+        elif (not versao or origem.get("id") != versao or
+              (origem.get("local") is True and versao != "local:" + origem["hash"]) or
+              (origem.get("local") is False and versao != origem["head"]) or
+              type(origem.get("local")) is not bool):
+            pendencias.append("validacao_desatualizada")
+        elif rel["status"] == "ok" and (rel.get("pendencias") or rel.get("falhas") or
+                                       any(e.get("status") != "ok" for e in etapas)):
+            pendencias.append("validacao_inconsistente")
+        else:
+            yield dict(criterio="testes_locais", versao=versao, tipo="teste",
+                       resultado=rel["status"], ref=f"validar/{rel['perfil']}/{origem['hash']}")
+
+    if "pr" not in item:
+        return
+    alvo = item["pr"]
+    repo, numero, destino = alvo["repo"], alvo["numero"], alvo["destino"]
+    monitor = alvo["relatorio"]
+    rows = [r for r in monitor["prs"] if r["repo"] == repo and r["number"] == numero]
+    if monitor.get("status") != "ok" or monitor.get("erros") or len(rows) != 1:
+        pendencias.append("monitor_incompleto")
+        return
+    pr = rows[0]
+    if pr["state"] != "MERGED":
+        pendencias.append("pr_sem_integracao")
+        return
+    if not versao or pr["merge"] != versao or pr["base_branch"] != destino:
+        pendencias.append("integracao_divergente")
+        return
+    if pr["unresolved"] or pr["review"] == "CHANGES_REQUESTED":
+        pendencias.append("discussoes_pendentes")
+    if pr["merge_ci"] != "SUCCESS":
+        pendencias.append("ci_destino_sem_sucesso")
+    # Registre a integração à parte, sem atribuí-la a qualquer critério funcional.
+    yield dict(criterio="integracao_pr", versao=versao, tipo="merge", resultado="ok",
+               ref=f"{repo}#{numero}")
+    if pr["merge_ci"] in ("SUCCESS", "FAILURE"):
+        yield dict(criterio="integracao_pr", versao=versao, tipo="ci",
+                   resultado="ok" if pr["merge_ci"] == "SUCCESS" else "falhou",
+                   ref=f"{repo}#{numero}/ci")
+
+
 def avaliar(item, acoes, pendencias):
     etapa = item.get("etapa")
     if etapa not in ETAPAS:
@@ -54,8 +106,8 @@ def avaliar(item, acoes, pendencias):
     versao = item.get("versao")
     obrigatorio = item.get("aceite_obrigatorio")
     criterios = set(lista(item.get("criterios", [])))
-    if "aceite" in criterios:
-        raise ValueError("Identificador reservado para aceite humano")
+    if criterios & {"aceite", "integracao_pr"}:
+        raise ValueError("Identificador reservado para aceite ou contexto de integração")
     if not criterios:
         pendencias.append("faltam_criterios")
     if etapa == "entregue" and type(obrigatorio) is not bool:
@@ -71,12 +123,17 @@ def avaliar(item, acoes, pendencias):
         raise ValueError("Evidências inválidas")
     aprovados, falhas, antigas = set(), set(), set()
     novas = {}
-    for prova in provas:
+    try:
+        automaticas = list(importar(item, criterios, pendencias))
+    except (KeyError, AttributeError, TypeError, ValueError):
+        pendencias.append("relatorio_invalido")
+        return
+    for prova in provas + automaticas:
         if not isinstance(prova, dict):
             raise ValueError("Evidência inválida")
         campos = ["criterio", "versao", "tipo", "resultado", "ref"]
         criterio, revisao, tipo, resultado, ref = lista([prova.get(k) for k in campos])
-        if criterio not in criterios:
+        if criterio not in criterios and not (criterio == "integracao_pr" and tipo in ("ci", "merge")):
             continue
         if revisao != versao:
             antigas.add(criterio)
