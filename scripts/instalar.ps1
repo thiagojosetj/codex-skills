@@ -10,10 +10,18 @@ $permitidas = @(
     'passar-chat', 'minhas-pendencias', 'validar-entrega', 'conferir-versao',
     'conciliar-jira', 'avaliar-integracao'
 )
+$auxiliares = @{
+    'mapear-worktrees' = @('inventario.py')
+    'validar-entrega' = @('validar.py', 'perfis.py', 'relatorios.py', 'versao.py')
+    'revisar-prs-abertos' = @('acompanhar.py')
+    'conciliar-jira' = @('conciliar.py')
+}
 # Confira o lote inteiro antes de criar o primeiro vínculo.
 $pendentes = foreach ($nome in $permitidas) {
     $origem = Join-Path $fonte $nome
-    foreach ($relativo in 'SKILL.md', 'agents/openai.yaml') {
+    $fontes = @('SKILL.md', 'agents/openai.yaml')
+    foreach ($arquivoPython in $auxiliares[$nome]) { $fontes += "scripts/$arquivoPython" }
+    foreach ($relativo in $fontes) {
         $arquivo = Join-Path $origem $relativo
         if (!(Test-Path -LiteralPath $arquivo -PathType Leaf) -or !(Get-Item -LiteralPath $arquivo).Length) {
             throw "Fonte incompleta em $arquivo"

@@ -57,7 +57,13 @@ try {
         if ($item.LinkType -ne 'Junction' -or $item.LinkTarget -ne (Join-Path $raiz "skills/$nome")) {
             throw "Destino incorreto de $nome"
         }
-        foreach ($relativo in 'SKILL.md','agents/openai.yaml') {
+        $fontes = @('SKILL.md','agents/openai.yaml')
+        $scripts = Join-Path $item.LinkTarget 'scripts'
+        if (Test-Path -LiteralPath $scripts) {
+            $fontes += @(Get-ChildItem -LiteralPath $scripts -Filter '*.py' -File |
+                ForEach-Object { "scripts/$($_.Name)" })
+        }
+        foreach ($relativo in $fontes) {
             if ((Get-FileHash (Join-Path $item.FullName $relativo)).Hash -ne
                 (Get-FileHash (Join-Path $item.LinkTarget $relativo)).Hash) { throw "Diferença em $relativo" }
         }
