@@ -54,6 +54,23 @@ class Checkout(unittest.TestCase):
         self.assertEqual(len({r["hash"] for r in resultados}), 5)
         self.assertEqual(len({r["head"] for r in resultados}), 1)
 
+    def test_perfis_e_alternativas(self):
+        with self.assertRaises(ValueError):
+            identificar(self.root)
+        self.gravar("backend/mvnw")
+        self.gravar("frontend/package.json", '{"scripts": {}}')
+        self.gravar("compose.yaml")
+        self.gravar(".java-version")
+        etapas = list(plano(self.root, identificar(self.root)))
+        self.assertEqual(etapas[1].alternativa_de, "backend")
+        self.assertEqual(etapas[1].comando[-1], "test")
+        for nome in ("scripts/verify.ps1", "backend/pom.xml", "scripts/backup/test_backup.py",
+                     "backend/src/test/resources/review-demo/review.js"):
+            self.gravar(nome)
+        etapas = list(plano(self.root, identificar(self.root)))
+        self.assertIn("sintaxe_demo", [e.nome for e in etapas])
+        self.assertNotIn("js", [e.nome for e in etapas])
+
     def test_wrapper_executado_na_pasta_correta(self):
         if sys.platform == "win32":
             self.gravar("android-app/gradlew.bat", "@exit /b 37\n")

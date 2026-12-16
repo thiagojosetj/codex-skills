@@ -50,6 +50,9 @@ def plano(raiz, perfil):
     if perfil == "gastos":
         yield Etapa("completa", PWSH + ("scripts/verify.ps1",), docker=True)
         # O verificador oficial para na primeira falha. Aproveite as verificações isoladas.
+        demo = "backend/src/test/resources/review-demo/review.js"
+        if (raiz / demo).is_file():
+            yield Etapa("sintaxe_demo", ("node", "--check", demo), alternativa_de="completa")
         for nome, cmd in [
             ("sintaxe", ("node", "--check", "backend/src/main/resources/static/app.js")),
             ("js", ("node", "--test", *[p.relative_to(raiz).as_posix()
@@ -87,6 +90,8 @@ def plano(raiz, perfil):
             nomes = (["format:check"] if "format:check" in scripts else []) + ["lint", "test", "build"]
         else:
             yield Etapa("backend", (MAVEN, "-B", "--no-transfer-progress", "verify"), "backend", docker=True)
+            yield Etapa("unitarios", (MAVEN, "-B", "--no-transfer-progress", "test"),
+                        "backend", alternativa_de="backend")
             nomes = ["lint", "build"] if perfil == "estudos" else [
                 "format:check", "lint", "typecheck", "test", "build"]
         for nome in nomes:

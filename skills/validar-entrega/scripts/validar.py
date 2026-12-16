@@ -61,7 +61,7 @@ def validar(raiz, rodar=False, detalhes=False, esperado=None):
         if etapa.alternativa_de:
             if estados[etapa.alternativa_de] == "ok":
                 continue
-            if etapa.nome == "sem_docker" and estados["completa"] != "sem_docker":
+            if etapa.nome in ("sem_docker", "unitarios") and estados[etapa.alternativa_de] != "sem_docker":
                 continue
             if etapa.nome == "frontend" and estados.get("sem_docker") == "ok":
                 continue
