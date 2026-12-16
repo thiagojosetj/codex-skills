@@ -13,6 +13,20 @@ A chamada explícita pelo dono autoriza comentários técnicos necessários e me
 - Aplique exclusões antes de qualquer ação. Se o dono pedir apenas alguns números, use a lista fechada. Não inclua um PR excluído mesmo que seja pré-requisito. Identifique relações entre branches empilhadas, mudanças incompatíveis, arquivos de dependências compartilhados e contratos entre repositórios.
 - Respeite a sequência explícita de integração. Na ausência dela, escolha pré-requisitos antes dos dependentes e priorize mudanças independentes de menor risco em empates. Ciclo, conflito com a ordem exigida ou dependência bloqueada impedem os merges afetados. Avance nas revisões independentes sem furar a ordem. Não presuma que a aprovação de uma versão vale para a seguinte.
 
+## Acompanhar versões no GitHub
+
+Quando houver GitHub CLI autenticada para github.com e Python 3, prefira o [monitor de leitura](scripts/acompanhar.py). Use o caminho absoluto a partir da pasta desta skill, sem mudar a cópia do projeto. Exemplos a partir da pasta da skill, para pedidos distintos.
+
+```powershell
+py -B scripts/acompanhar.py --repo equipe/app --pr 7 11 --rodadas 3 --intervalo 60
+py -B scripts/acompanhar.py --repo equipe/app --autor ana --excluir 9 12
+```
+
+- Forneça um repositório por vez. Use a lista fechada em `--pr` ou o login confirmado em `--autor` para descobrir os abertos desse autor. Com ambos, confira a autoria dos números pedidos. `--excluir` prevalece. A seleção inicial fica fixa, inclusive se um PR fechar. Não amplie o escopo para preencher lacunas.
+- Por padrão há uma leitura. Para acompanhar CI ou revisão em andamento, escolha de 1 a 20 rodadas e intervalo de 30 a 600 segundos. A saída JSON final contém `prs` da última rodada, `mudancas` e `erros`. Falhas interrompem as rodadas após consultar os demais números conhecidos. Código 0 indica consulta completa, inclusive lista vazia. Código 1 indica consulta incompleta ou falha. Código 2 indica argumentos inválidos.
+- Compare `head`, `base` e `base_branch` com a versão revisada. Qualquer mudança de versão exige reavaliação. Confira `state`, `draft`, `review`, `threads`, `unresolved` e a CI agregada `ci` do HEAD. Após merge, `merge` e `merge_ci` identificam o commit integrado e seus checks agregados. Confirme a execução específica no destino. Valores nulos indicam ausência de informação. O monitor não decide merge nem comprova que todas as regras foram atendidas.
+- Sem monitor ou diante de lacunas, consulte o provedor diretamente com os mesmos filtros. Se o pedido for apenas acompanhamento, reporte mudanças e pendências sem publicar nada. Na revisão completa, leia também o diff e as discussões, ausentes do relatório.
+
 ## Revisar cada PR
 
 1. Releia o estado da fila antes de agir. Se outro PR foi integrado, reconfirme a base e as dependências dos restantes. Se o pré-requisito depender de CI no destino, aguarde a comprovação para integrar os dependentes e avance nas demais revisões.
