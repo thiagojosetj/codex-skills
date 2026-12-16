@@ -3,11 +3,13 @@ $ErrorActionPreference = 'Stop'
 $raiz = Join-Path $PSScriptRoot '..' -Resolve
 $instalar = Join-Path $raiz 'scripts/instalar.ps1'
 $temp = [IO.Directory]::CreateTempSubdirectory('codex-skills-').FullName
-$nomes = @('continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite')
+$originais = @('continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite')
+$novas = @('passar-chat', 'minhas-pendencias', 'validar-entrega', 'conferir-versao', 'conciliar-jira', 'avaliar-integracao')
+$nomes = $originais + $novas
 try {
     & $instalar -Destino $temp -WhatIf
     if (Get-ChildItem -LiteralPath $temp -Force) { throw 'WhatIf escreveu no destino' }
-    $conflito = Join-Path $temp $nomes[1]
+    $conflito = Join-Path $temp $nomes[-1]
     [void][IO.Directory]::CreateDirectory($conflito)
     $arquivo = Join-Path $conflito 'SKILL.md'
     Set-Content -LiteralPath $arquivo -Value 'preservar'
@@ -18,11 +20,23 @@ try {
         if ($_.Exception.Message -notlike 'Conflito em *') { throw }
     }
     if ((Get-Content -LiteralPath $arquivo) -ne 'preservar' -or
-        (Test-Path -LiteralPath (Join-Path $temp $nomes[0]))) { throw 'Instalação parcial ou sobrescrita' }
+        @(Get-ChildItem -LiteralPath $temp -Force).Count -ne 1) { throw 'Instalação parcial ou sobrescrita' }
     Remove-Item -LiteralPath $arquivo
     [IO.Directory]::Delete($conflito)
     if (@(& $instalar -Destino $temp).Count -ne $nomes.Count) { throw 'Faltam vínculos' }
+    # Simule a atualização de uma instalação que só tinha os quatro primeiros comandos.
+    foreach ($nome in $novas) {
+        $item = Get-Item -LiteralPath (Join-Path $temp $nome)
+        if ($item.LinkType -ne 'Junction') { throw "Vínculo ausente para $nome" }
+        [IO.Directory]::Delete($item.FullName)
+    }
+    $outro = Join-Path $temp 'arquivo-do-usuario.txt'
+    Set-Content -LiteralPath $outro -Value 'preservar'
+    $criados = @(& $instalar -Destino $temp | ForEach-Object { Split-Path -Leaf $_.FullName })
+    if ($criados.Count -ne $novas.Count -or (Compare-Object $novas $criados)) { throw 'Atualização incorreta' }
     if (@(& $instalar -Destino $temp).Count) { throw 'Recriou vínculos' }
+    if ((Get-Content -LiteralPath $outro) -ne 'preservar') { throw 'Alterou arquivo alheio' }
+    Remove-Item -LiteralPath $outro
     foreach ($nome in $nomes) {
         $item = Get-Item -LiteralPath (Join-Path $temp $nome)
         if ($item.LinkType -ne 'Junction' -or $item.LinkTarget -ne (Join-Path $raiz "skills/$nome")) {
@@ -33,7 +47,7 @@ try {
                 (Get-FileHash (Join-Path $item.LinkTarget $relativo)).Hash) { throw "Diferença em $relativo" }
         }
     }
-    'OK: simulação, conflito, instalação, repetição e conteúdo'
+    'OK: simulação, conflito tardio, instalação limpa, atualização de 4 para 10, repetição e conteúdo'
 } finally {
     foreach ($nome in $nomes) {
         $alvo = Join-Path $temp $nome

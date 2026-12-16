@@ -4,10 +4,19 @@ param([string]$Destino = (Join-Path $HOME '.agents/skills'))
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Este instalador usa junções de diretório do Windows.' }
 $fonte = Join-Path $PSScriptRoot '../skills' -Resolve
-$pendentes = foreach ($nome in @('continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite')) {
+$permitidas = @(
+    'continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite',
+    'passar-chat', 'minhas-pendencias', 'validar-entrega', 'conferir-versao',
+    'conciliar-jira', 'avaliar-integracao'
+)
+# Confira o lote inteiro antes de criar o primeiro vínculo.
+$pendentes = foreach ($nome in $permitidas) {
     $origem = Join-Path $fonte $nome
-    if (!(Test-Path -LiteralPath (Join-Path $origem 'SKILL.md') -PathType Leaf)) {
-        throw "Fonte incompleta em $origem"
+    foreach ($relativo in 'SKILL.md', 'agents/openai.yaml') {
+        $arquivo = Join-Path $origem $relativo
+        if (!(Test-Path -LiteralPath $arquivo -PathType Leaf) -or !(Get-Item -LiteralPath $arquivo).Length) {
+            throw "Fonte incompleta em $arquivo"
+        }
     }
     $alvo = Join-Path $Destino $nome
     $item = Get-Item -LiteralPath $alvo -Force -ErrorAction SilentlyContinue
