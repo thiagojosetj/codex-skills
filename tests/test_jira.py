@@ -120,6 +120,21 @@ class TestJira(unittest.TestCase):
         row["merge_ci"] = "FAILURE"
         self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
 
+    def test_ci_de_destino_exigida(self):
+        row = dict(repo="equipe/app", number=7, state="MERGED", merge="abc", base_branch="main",
+                   unresolved=0, review="APPROVED", merge_ci="SUCCESS")
+        alvo = dict(repo="equipe/app", numero=7, destino="main", workflow="ci.yml",
+                    relatorio=dict(status="ok", prs=[row]))
+        item = tarefa(pr=alvo)
+        self.assertNotIn("estado", plano(item)[0]["acoes"])
+        row["destino"] = dict(sha="abc", branch="main", workflow="ci.yml", id=99,
+                              status="completed", conclusion="failure")
+        self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
+        row["destino"]["conclusion"] = "success"
+        self.assertEqual(plano(item)[0]["acoes"]["estado"], "Concluído")
+        row["destino"]["sha"] = "outra"
+        self.assertNotIn("estado", plano(item)[0]["acoes"])
+
     def test_revisao_manual_nao_substitui_relatorio_automatico(self):
         item = tarefa(criterios=["testes_locais"], evidencias=[prova("testes_locais", tipo="revisao")])
         self.assertNotIn("estado", plano(item)[0]["acoes"])

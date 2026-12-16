@@ -91,7 +91,18 @@ def importar(item, criterios, pendencias):
     if pr["unresolved"] != 0 or pr["review"] not in (None, "APPROVED"):
         pendencias.append("discussoes_pendentes")
     if pr["merge_ci"] != "SUCCESS":
-        pendencias.append("ci_destino_sem_sucesso")
+        pendencias.append("ci_agregada_sem_sucesso")
+    if "workflow" in alvo or "destino" in pr:
+        run = pr.get("destino")
+        if not run or (run["sha"], run["branch"], run["workflow"]) != (
+                versao, destino, alvo.get("workflow")):
+            pendencias.append("workflow_ausente_ou_divergente")
+        elif run["status"] != "completed" or run["conclusion"] not in ("success", "failure"):
+            pendencias.append("workflow_sem_resultado")
+        else:
+            yield dict(criterio="integracao_pr", versao=versao, tipo="ci",
+                       resultado="ok" if run["conclusion"] == "success" else "falhou",
+                       ref=f"{repo}/actions/runs/{run['id']}")
     # Registre a integração à parte, sem atribuí-la a qualquer critério funcional.
     yield dict(criterio="integracao_pr", versao=versao, tipo="merge", resultado="ok",
                ref=f"{repo}#{numero}")
