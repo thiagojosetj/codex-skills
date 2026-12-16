@@ -1,0 +1,4 @@
+interface:
+  display_name: "Continuar desenvolvimento"
+  short_description: "Retome a tarefa e valide a entrega acordada"
+  default_prompt: "Use $continuar-desenvolvimento para concluir e verificar a tarefa em andamento."
