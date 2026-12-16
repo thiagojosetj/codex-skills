@@ -1,4 +1,4 @@
 interface:
   display_name: "Revisar PRs abertos"
-  short_description: "Revise PRs pessoais e integre somente versões verificadas"
-  default_prompt: "Use $revisar-prs-abertos para revisar meus PRs deste repositório e integrar os elegíveis."
+  short_description: "Revise e integre PRs respeitando ordem e exclusões"
+  default_prompt: "Use $revisar-prs-abertos para revisar meus PRs deste repositório e integrar os elegíveis na ordem das dependências."
