@@ -19,17 +19,26 @@ try:
     send('initialized',{})
     data=send('skills/list',{'cwds':[os.getcwd()],'forceReload':True},2)['data']
     root = Path(__file__).resolve().parents[1] / 'skills'
-    expected = {path.parent.name: path for path in root.glob('*/SKILL.md')}
-    if not expected or not data:
-        raise RuntimeError('Sem fontes ou resposta de descoberta')
+    expected = {folder.name: folder / 'SKILL.md' for folder in root.iterdir() if folder.is_dir()}
+    if len(expected) != 10 or len(data) != 1:
+        raise RuntimeError('Esperadas dez fontes e uma resposta do catálogo local')
     for item in data:
         for name, path in expected.items():
             matches = [s for s in item['skills'] if s['name'] == name]
             if len(matches) != 1 or not matches[0]['enabled']:
                 raise RuntimeError(f'{name} ausente, duplicada ou desabilitada')
             skill = matches[0]
-            if not path.samefile(skill['path']):
-                raise RuntimeError(f'{name} usa outra fonte')
+            if skill.get('scope') != 'user' or not path.samefile(skill['path']):
+                raise RuntimeError(f'{name} usa outro escopo ou fonte')
+            interface = skill.get('interface') or {}
+            prompt = interface.get('defaultPrompt') or ''
+            short = interface.get('shortDescription') or ''
+            if not interface.get('displayName') or not 25 <= len(short) <= 64:
+                raise RuntimeError(f'{name} sem título ou com descrição inválida')
+            if '$' + name not in prompt.split():
+                raise RuntimeError(f'{name} sem exemplo de chamada correspondente')
+            if any('\ufffd' in field for field in (prompt, short, skill['description'])):
+                raise RuntimeError(f'{name} com texto mal decodificado')
             if (skill.get('policy') or {}).get('allowImplicitInvocation') is False:
                 raise RuntimeError(f'{name} sem seleção automática')
             print('OK', name)
