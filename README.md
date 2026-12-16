@@ -30,10 +30,26 @@ Em PowerShell 7, a partir deste clone, confira os destinos e instale.
 ./scripts/instalar.ps1
 ```
 
-Cada pasta em `$HOME/.agents/skills` é uma junção para a fonte em `skills/`. Mantenha o clone no mesmo caminho. Uma atualização local passa a valer para todas as conversas que recarregarem a skill. O instalador recusa conflitos. Para desinstalar, confira o tipo e o destino e remova apenas a junção correspondente, preservando a fonte.
+O instalador confere as fontes e os destinos antes de criar as junções em `$HOME/.agents/skills`. Ao atualizar uma instalação de quatro comandos, ele mantém os vínculos válidos e acrescenta os seis restantes. Se encontrar outro arquivo ou pasta com o mesmo nome, interrompe a instalação. Mantenha o clone no mesmo caminho. Para desinstalar, confira o tipo e o destino e remova apenas a junção correspondente, preservando a fonte.
 
 Digite `$` no Codex e escolha o comando. Se a lista não atualizar, reinicie o Codex. Consulte a [documentação de skills](https://developers.openai.com/codex/skills/).
 
 ## Verificação
 
-Execute `./tests/instalacao.ps1` para testar em diretório temporário. Depois da instalação, execute `py tests/descoberta.py` com Python 3 e Codex CLI no PATH. O teste consulta o catálogo local do app-server e compara os arquivos com a fonte. Ele não inicia uma conversa. Consulte [cenários de decisão](tests/cenarios.md) para a avaliação comportamental.
+Com Git, Python 3 e Codex CLI no PATH, use PowerShell 7 na raiz do clone.
+
+```powershell
+./tests/instalacao.ps1
+py tests/inventario.py -v
+py tests/descoberta.py
+```
+
+Os dois primeiros testes usam diretórios temporários. O último requer instalação e consulta o catálogo do Codex sem iniciar uma conversa. Confira também os [cenários de decisão](tests/cenarios.md).
+
+O [inventário de worktrees](skills/mapear-worktrees/scripts/inventario.py) funciona sem bibliotecas adicionais. Exemplo para um repositório cuja base local já foi confirmada como `origin/main`.
+
+```powershell
+py skills/mapear-worktrees/scripts/inventario.py . --base origin/main
+```
+
+A saída JSON distingue alterações no índice e fora dele. O mesmo arquivo pode aparecer nas duas contagens. O campo `unique` conta commits exclusivos em relação à base local. O valor zero não indica que seja seguro excluir a cópia.
