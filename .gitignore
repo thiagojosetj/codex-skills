@@ -1,0 +1,7 @@
+# Execuções locais dos auxiliares Python
+__pycache__/
+*.py[cod]
+.venv/
+# Configuração privada e saídas transitórias
+.env
+.relatorios-locais/
