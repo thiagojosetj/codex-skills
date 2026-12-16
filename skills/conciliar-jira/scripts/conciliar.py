@@ -61,8 +61,12 @@ def importar(item, criterios, pendencias):
               (origem.get("local") is False and versao != origem["head"]) or
               type(origem.get("local")) is not bool):
             pendencias.append("validacao_desatualizada")
-        elif rel["status"] == "ok" and (rel.get("pendencias") or rel.get("falhas") or
-                                       any(e.get("status") != "ok" for e in etapas)):
+        elif rel["status"] == "ok" and (
+            rel.get("pendencias") != [] or rel.get("falhas") != [] or
+            not isinstance(etapas, list) or any(
+                e.get("status") != "ok" or type(e.get("codigo")) is not int or e["codigo"] != 0
+                for e in etapas)
+        ):
             pendencias.append("validacao_inconsistente")
         else:
             yield dict(criterio="testes_locais", versao=versao, tipo="teste",
@@ -84,7 +88,7 @@ def importar(item, criterios, pendencias):
     if not versao or pr["merge"] != versao or pr["base_branch"] != destino:
         pendencias.append("integracao_divergente")
         return
-    if pr["unresolved"] or pr["review"] == "CHANGES_REQUESTED":
+    if pr["unresolved"] != 0 or pr["review"] not in (None, "APPROVED"):
         pendencias.append("discussoes_pendentes")
     if pr["merge_ci"] != "SUCCESS":
         pendencias.append("ci_destino_sem_sucesso")
@@ -128,11 +132,13 @@ def avaliar(item, acoes, pendencias):
     except (KeyError, AttributeError, TypeError, ValueError):
         pendencias.append("relatorio_invalido")
         return
-    for prova in provas + automaticas:
+    for i, prova in enumerate(provas + automaticas):
         if not isinstance(prova, dict):
             raise ValueError("Evidência inválida")
         campos = ["criterio", "versao", "tipo", "resultado", "ref"]
         criterio, revisao, tipo, resultado, ref = lista([prova.get(k) for k in campos])
+        if i < len(provas) and criterio in {"testes_locais", "integracao_pr"}:
+            continue
         if criterio not in criterios and not (criterio == "integracao_pr" and tipo in ("ci", "merge")):
             continue
         if revisao != versao:

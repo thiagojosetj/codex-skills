@@ -96,7 +96,8 @@ class TestJira(unittest.TestCase):
 
     def test_relatorios_da_mesma_entrega(self):
         ver = dict(head="abc", id="abc", local=False, hash="123")
-        val = dict(status="ok", versao=ver, perfil="demo", etapas=[{"status": "ok"}])
+        val = dict(status="ok", versao=ver, perfil="demo", falhas=[], pendencias=[],
+                   etapas=[{"status": "ok", "codigo": 0}])
         row = dict(repo="equipe/app", number=7, state="MERGED", merge="abc", base_branch="main",
                    unresolved=0, review="APPROVED", merge_ci="SUCCESS")
         pr = dict(repo="equipe/app", numero=7, destino="main", relatorio=dict(status="ok", prs=[row]))
@@ -108,13 +109,20 @@ class TestJira(unittest.TestCase):
         self.assertEqual(plano(item), [])
         item["estado"] = "Testes"
         for campo, valor in [("merge_ci", "PENDING"), ("merge", "outra"), ("base_branch", "outra"),
-                            ("unresolved", 1), ("number", 8), ("state", "OPEN")]:
+                            ("unresolved", 1), ("review", "REVIEW_REQUIRED"), ("number", 8),
+                            ("state", "OPEN")]:
             original = row[campo]
             row[campo] = valor
             self.assertNotIn("estado", plano(item)[0]["acoes"])
             row[campo] = original
+        for bad in [dict(val, etapas=[dict(status="ok", codigo=1)]), dict(val, pendencias=None)]:
+            self.assertNotIn("estado", plano(dict(item, validacao=bad))[0]["acoes"])
         row["merge_ci"] = "FAILURE"
         self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
+
+    def test_revisao_manual_nao_substitui_relatorio_automatico(self):
+        item = tarefa(criterios=["testes_locais"], evidencias=[prova("testes_locais", tipo="revisao")])
+        self.assertNotIn("estado", plano(item)[0]["acoes"])
 
     def test_resultados_locais_ou_parciais_nao_aprovam_commit(self):
         for status, local, etapa in [("plano", False, "ok"), ("ok", True, "ok"),
