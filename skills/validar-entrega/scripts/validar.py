@@ -32,9 +32,13 @@ def docker_local():
 
 def executar(raiz, etapa, detalhes):
     saida = sys.stderr if detalhes else subprocess.DEVNULL
+    cmd = list(etapa.comando)
+    pasta = (raiz / etapa.pasta).resolve()
+    if cmd[0].startswith(("./", ".\\")):
+        cmd[0] = str(pasta / cmd[0])
     try:
         return subprocess.run(
-            etapa.comando, cwd=raiz / etapa.pasta, stdin=subprocess.DEVNULL,
+            cmd, cwd=pasta, stdin=subprocess.DEVNULL,
             stdout=saida, stderr=saida, env={**os.environ, "CI": "true", "PYTHONDONTWRITEBYTECODE": "1"},
         ).returncode
     except OSError:
