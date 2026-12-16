@@ -51,6 +51,21 @@ py -B ./scripts/conciliar.py $arquivoTemporario --guia $caminhoDoGuia
 
 Leia a lista JSON em stdout. Cada linha lógica traz `chave`, `estado`, `versao`, `acoes` e `pendencias`. No exemplo, APP-2 recebe a proposta de pai APP-1, adição de rótulo sem remover os demais, registro do teste e transição para Testes. A pendência `sem_prova:aceite` impede concluir. APP-3 e APP-4 ficam sem ações. `[]` indica ausência de divergências nas entradas fornecidas. Código 0 indica comparação executada. Código 2 indica entrada, site ou guia inválido, com diagnóstico em stderr. Nesse caso, corrija a coleta antes de tentar qualquer escrita.
 
+## Reutilizar os relatórios desta entrega
+
+Monte os dados automaticamente a partir das consultas autorizadas e de resultados locais já disponíveis. Não peça ao dono que escreva JSON. Na consulta de Jira não dispare builds. Confirme origem, data, escopo e versão sem confiar em arquivos fornecidos por PRs. Na ausência dos scripts, confronte as evidências manualmente.
+
+- Se o perfil de validação local for um critério acordado, dê a ele o ID `testes_locais` e inclua a saída de validar.py em `validacao`. Informe em `versao` a versão da entrega que está sendo conferida, determinada independentemente do relatório. Um ID `local:…` identifica conteúdo sem commit e nunca vale como prova de um SHA publicado.
+- Se a integração via PR for necessária, forneça em `pr` o repositório, número, destino esperados e o relatório de acompanhar.py. O comparador exige o commit integrado na mesma versão e considera a CI agregada do destino. Confirme também os checks exigidos e os critérios da issue. `integracao_pr` é reservado para contexto. A integração por si só não comprova funcionalidades.
+- Para uma entrega com ambas as exigências, use o exemplo abaixo em PowerShell. Aqui `$item` é uma tabela de dados já conferidos com critérios e registros, `$validacao` e `$monitor` são os objetos JSON dos scripts. Não envie os relatórios brutos ao Jira.
+
+```powershell
+$item.validacao = $validacao
+$item.pr = @{repo = $repo; numero = $numero; destino = $destino; relatorio = $monitor}
+$json = @{site = $sitePessoal; itens = @($item)} | ConvertTo-Json -Depth 20 -Compress
+$json | py -B ./scripts/conciliar.py
+```
+
 ## Resolver sem repetir operações
 
 - Liste só divergências e lacunas. Confira pai, rótulo, prioridade, descrição, critérios observáveis, estado e evidências. Diferencie um campo errado de um dado indisponível. Se duas issues parecerem equivalentes, mostre a evidência e não as una, exclua ou encerre por conta própria.
