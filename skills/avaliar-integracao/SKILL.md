@@ -5,6 +5,8 @@ description: Pesquisar e recomendar alternativas antes de adotar uma API, proved
 
 # Avaliar integração
 
+Se o pedido limitar a avaliação aos materiais fornecidos, respeite esse recorte. Cite somente esses documentos e identifique as condições que dependem de confirmação atual.
+
 Trabalhe com documentação local e pesquisa pública. Não envie material privado nas buscas. Não faça cadastro, aceite termos, contrate, envie mensagens, forneça credenciais, conecte contas, edite o projeto ou execute a integração.
 
 1. Extraia do pedido e dos registros atuais o objetivo, região, orçamento, volume esperado, dados necessários e restrições de implantação. Diferencie o uso imediato do crescimento previsto. Quando faltarem números, delimite cenários ou calcule o ponto em que a opção deixa de ser gratuita. Avance com hipóteses explícitas.
