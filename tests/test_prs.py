@@ -45,6 +45,8 @@ class Monitor(unittest.TestCase):
 
     def run_cli(self, args, *responses, code=0):
         def fake(data):
+            if isinstance(data, dict) and "workflow_runs" in data:
+                return subprocess.CompletedProcess([], 0, json.dumps(data).encode())
             if isinstance(data, BaseException):
                 return data
             payload = {"data": {"repository": {"nameWithOwner": REPO, **data}}}
@@ -58,7 +60,14 @@ class Monitor(unittest.TestCase):
             self.assertEqual(prs.main(["--repo", REPO, *args.split()]), code)
         self.assertNotIn("privado", output.getvalue())
         for call in self.run_gh.call_args_list:
-            self.assertEqual(call.args[0][:3], ["gh", "api", "graphql"])
+            cmd = call.args[0]
+            if "GET" in cmd:
+                self.assertIn(f"repos/{REPO}/actions/workflows/ci.yml/runs", cmd)
+                self.assertIn("head_sha=" + OTHER, cmd)
+                self.assertIn("branch=main", cmd)
+                self.assertIn("event=push", cmd)
+                continue
+            self.assertEqual(cmd[:3], ["gh", "api", "graphql"])
             body = json.loads(call.kwargs["input"])
             self.assertTrue(body["query"].strip().startswith("query "))
             self.assertNotIn("mutation", body["query"].lower())
@@ -88,6 +97,21 @@ class Monitor(unittest.TestCase):
         self.assertEqual([m["versao"] for m in report["mudancas"]], [True, True])
         self.assertIn("base", report["mudancas"][1]["campos"])
         self.assertEqual([c.args for c in self.sleep.call_args_list], [(45,), (45,)])
+
+    def test_destination_workflow_is_not_a_pr_check(self):
+        row = detail(state="MERGED", mergeCommit=dict(oid=OTHER, statusCheckRollup=None))
+        run = dict(event="push", head_sha=OTHER, head_branch="main", id=15,
+                   repository=dict(full_name=REPO), status="completed", conclusion="success")
+        cmd = "--pr 7 --workflow ci.yml"
+        runs = dict(total_count=2, workflow_runs=[run, dict(run, id=16, conclusion="failure")])
+        result = self.run_cli(cmd + " --rodadas 2", detail(), row, runs)
+        self.assertEqual(result["prs"][0]["destino"]["conclusion"], "failure")
+        self.assertIn("destino", result["mudancas"][0]["campos"])
+        missing = self.run_cli(cmd, row, dict(total_count=0, workflow_runs=[]))
+        self.assertIsNone(missing["prs"][0]["destino"])
+        for key, value in [("head_branch", "other"), ("event", "pull_request"), ("head_sha", BASE)]:
+            invalid = dict(total_count=1, workflow_runs=[dict(run, **{key: value})])
+            self.assertFalse(self.run_cli(cmd, row, invalid, code=1)["prs"])
 
     def test_no_matches_does_not_poll_forever(self):
         report = self.run_cli("--autor ana --rodadas 4", dict(pullRequests=page([pr(2, "bia")])))

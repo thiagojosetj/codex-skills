@@ -142,6 +142,34 @@ def snapshot(repo, number, author):
     return dict(record, threads=total, unresolved=unresolved)
 
 
+def destination_run(row, workflow):
+    """Consulte apenas a execução de push no destino e no SHA integrado."""
+    repo, sha, branch = row["repo"], row["merge"], row["base_branch"]
+    try:
+        response = subprocess.run(
+            ["gh", "api", "--hostname", "github.com", "--method", "GET",
+             f"repos/{repo}/actions/workflows/{workflow}/runs", "-f", "event=push",
+             "-f", f"head_sha={sha}", "-f", f"branch={branch}", "-f", "per_page=100"],
+            timeout=45, capture_output=True, check=True,
+            env={**os.environ, "GH_PROMPT_DISABLED": "1"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise Incomplete("workflow_indisponivel") from None
+    result = json.loads(response.stdout)
+    runs = result["workflow_runs"]
+    require(len(runs) == result["total_count"], "workflow_incompleto")
+    if not runs:
+        return None
+    for run in runs:
+        require(run["head_sha"] == sha and run["head_branch"] == branch
+                and run["event"] == "push" and type(run["id"]) is int
+                and run["repository"]["full_name"].casefold() == repo.casefold(),
+                "workflow_divergente")
+    latest = max(runs, key=lambda r: r["id"])
+    return dict(workflow=workflow, id=latest["id"], sha=sha, branch=branch,
+                status=latest["status"], conclusion=latest["conclusion"])
+
+
 def monitor(args):
     numbers = list(dict.fromkeys(n for n in args.pr or [] if n not in args.excluir))
     errors, changes, previous = [], [], {}
@@ -174,12 +202,15 @@ def monitor(args):
         for number in numbers:
             try:
                 row = snapshot(args.repo, number, args.autor)
+                if args.workflow and row["state"] == "MERGED":
+                    row["destino"] = destination_run(row, args.workflow)
             except invalid as exc:
                 failure(exc, number)
                 continue
             prior = previous.get(number)
             if prior and row != prior:
-                fields = [key for key in row if row[key] != prior[key]]
+                fields = [key for key in sorted(row.keys() | prior.keys())
+                          if key not in row or key not in prior or row[key] != prior[key]]
                 changes.append(dict(number=number, rodada=turn, campos=fields,
                                     versao=bool({"head", "base", "base_branch"}.intersection(fields))))
             previous[number] = row
@@ -195,6 +226,7 @@ def main(argv=None):
     parser.add_argument("--repo", required=True, metavar="DONO/REPO")
     parser.add_argument("--pr", nargs="+", type=int)
     parser.add_argument("--autor", metavar="LOGIN")
+    parser.add_argument("--workflow", help="Arquivo de CI acionado por push no destino")
     parser.add_argument("--excluir", nargs="+", type=int, default=[])
     parser.add_argument("--rodadas", type=int, default=1)
     parser.add_argument("--intervalo", type=int, default=60, metavar="SEG")
@@ -203,6 +235,8 @@ def main(argv=None):
         parser.error("informe --repo DONO/REPO e --pr ou --autor")
     if args.autor is not None and not re.fullmatch(r"[\w-]+(?:\[bot\])?", args.autor, re.ASCII):
         parser.error("use o login do autor sem @")
+    if args.workflow is not None and not re.fullmatch(r"[\w.-]+\.ya?ml", args.workflow, re.ASCII):
+        parser.error("informe o nome de arquivo do workflow, por exemplo ci.yml")
     if any(not 0 < n < 2**31 for n in (args.pr or []) + args.excluir):
         parser.error("número de PR inválido")
     if not 1 <= args.rodadas <= 20 or not 30 <= args.intervalo <= 600:
