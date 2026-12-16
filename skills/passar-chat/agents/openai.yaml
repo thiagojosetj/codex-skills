@@ -1,0 +1,4 @@
+interface:
+  display_name: "Passar para outro chat"
+  short_description: "Transfira a tarefa para o projeto e a seção corretos"
+  default_prompt: "Use $passar-chat para transferir o trabalho autorizado para um único sucessor no projeto certo."
