@@ -3,6 +3,7 @@
 param([string]$Destino = (Join-Path $HOME '.agents/skills'))
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Este instalador usa junções de diretório do Windows.' }
+$Destino = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destino)
 $fonte = Join-Path $PSScriptRoot '../skills' -Resolve
 $permitidas = @(
     'continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite',

@@ -23,7 +23,22 @@ try {
         @(Get-ChildItem -LiteralPath $temp -Force).Count -ne 1) { throw 'Instalação parcial ou sobrescrita' }
     Remove-Item -LiteralPath $arquivo
     [IO.Directory]::Delete($conflito)
-    if (@(& $instalar -Destino $temp).Count -ne $nomes.Count) { throw 'Faltam vínculos' }
+    # O diretório de trabalho do processo pode diferir do diretório atual do PowerShell.
+    $processo = [IO.Directory]::CreateTempSubdirectory('codex-processo-').FullName
+    $anterior = [Environment]::CurrentDirectory
+    Push-Location -LiteralPath (Split-Path -Parent $temp)
+    try {
+        [Environment]::CurrentDirectory = $processo
+        $relativo = Split-Path -Leaf $temp
+        if (@(& $instalar -Destino $relativo).Count -ne $nomes.Count) { throw 'Faltam vínculos' }
+        if (Get-ChildItem -LiteralPath $processo -Force) { throw 'Destino relativo criou pasta fora do local pedido' }
+    } finally {
+        [Environment]::CurrentDirectory = $anterior
+        Pop-Location
+        $extra = Join-Path $processo (Split-Path -Leaf $temp)
+        if ([IO.Directory]::Exists($extra)) { [IO.Directory]::Delete($extra) }
+        [IO.Directory]::Delete($processo)
+    }
     # Simule a atualização de uma instalação que só tinha os quatro primeiros comandos.
     foreach ($nome in $novas) {
         $item = Get-Item -LiteralPath (Join-Path $temp $nome)
