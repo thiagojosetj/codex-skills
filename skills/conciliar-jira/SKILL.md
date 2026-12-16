@@ -13,11 +13,50 @@ Determine o modo pelo pedido. Em consulta, simulação ou chamada sem objetivo d
 2. Confirme o destino antes de consultar dados. Se o conector mostrar apenas outro site, use o quadro pessoal em sessão autorizada do navegador quando disponível. Sem acesso, compare as fontes restantes, assinale a sincronização pendente e, apenas no modo de atualização, registre a pendência onde o projeto prevê. Não envie dados para outro site.
 3. Para cada projeto, percorra todas as páginas relevantes. Confira tarefas abertas, as em testes e as concluídas relacionadas ao pedido. Compare critérios, histórico e decisões com a retomada, branches, commits, PRs e CI da versão efetiva. Use chaves, escopo e links para identificar correspondências. Considere migrações, entregas sem PR, PRs sem chave e mais de uma tarefa no mesmo PR. Não associe por semelhança de título isolada.
 
+## Comparar de forma reproduzível
+
+Execute [conciliar.py](scripts/conciliar.py) com Python 3. O script só lê o JSON produzido pelo Codex e a tabela local do coordenador. Ele não usa rede nem grava arquivos. Prepare um retrato mínimo por consulta, sem textos privados, credenciais ou dados financeiros. Prefira stdin. Se usar arquivo temporário, mantenha-o fora do repositório e remova-o ao terminar.
+
+Exemplo sintético de entrada para um guia com host fictício `demo.invalid`, épico `APP-1` e rótulo `aplicacao`.
+
+```json
+{
+  "site": "demo.invalid",
+  "itens": [
+    {
+      "chave": "APP-2", "estado": "Em andamento", "pai": null, "rotulos": ["extra"],
+      "etapa": "entregue", "versao": "abc", "criterios": ["C1"], "aceite_obrigatorio": true,
+      "evidencias": [
+        {"criterio": "C1", "versao": "abc", "tipo": "teste", "resultado": "ok", "ref": "execucao-5"}
+      ],
+      "registros": []
+    },
+    {"chave": "APP-3", "acesso": false},
+    {"chave": "APP-4", "duplicatas": ["APP-5"]}
+  ]
+}
+```
+
+- Use o host pessoal exato, sem protocolo. Informe apenas tarefas em escopo. O campo `pai` nulo significa ausência confirmada. Omita campos desconhecidos. Marque `acesso` falso para leitura impedida. Inclua em `duplicatas` outras chaves suspeitas após pesquisar o quadro. O plano bloqueia os dois lados e chaves repetidas.
+- Derive `etapa` de trabalho comprovado, usando `nao_iniciada`, `em_execucao` ou `entregue`. Informe a versão efetiva e todos os critérios acordados por IDs estáveis. Defina `aceite_obrigatorio` explicitamente a partir da regra vigente. Para aceite exigido, use evidência de critério reservado `aceite` e tipo `humano`.
+- Forneça o resultado vigente por critério e versão, com referência curta e estável. Use `ok` ou `falhou` e tipo `teste`, `revisao`, `humano`, `ci` ou `merge`. CI verde ou merge isolado não comprovam critério. Não transforme um check genérico em prova específica. Se não conseguir identificar qual resultado é o vigente, mantenha a dúvida e não altere o estado.
+- Preencha `registros` com as marcas de evidência já encontradas na issue. Use lista vazia apenas após conferir todo o histórico. Se o histórico estiver indisponível, omita o campo. Se uma prova equivalente já constar sem marca, trate-a como registrada e refaça o plano antes de escrever.
+
+A partir da pasta da skill, use uma das formas abaixo. Sem `--guia`, o script procura `coordenador-codex/COORDENADOR.md` ao lado do clone. Em PowerShell, `$json` contém o retrato em memória.
+
+```powershell
+$json | py -B ./scripts/conciliar.py
+py -B ./scripts/conciliar.py $arquivoTemporario --guia $caminhoDoGuia
+```
+
+Leia a lista JSON em stdout. Cada linha lógica traz `chave`, `estado`, `versao`, `acoes` e `pendencias`. No exemplo, APP-2 recebe a proposta de pai APP-1, adição de rótulo sem remover os demais, registro do teste e transição para Testes. A pendência `sem_prova:aceite` impede concluir. APP-3 e APP-4 ficam sem ações. `[]` indica ausência de divergências nas entradas fornecidas. Código 0 indica comparação executada. Código 2 indica entrada, site ou guia inválido, com diagnóstico em stderr. Nesse caso, corrija a coleta antes de tentar qualquer escrita.
+
 ## Resolver sem repetir operações
 
 - Liste só divergências e lacunas. Confira pai, rótulo, prioridade, descrição, critérios observáveis, estado e evidências. Diferencie um campo errado de um dado indisponível. Se duas issues parecerem equivalentes, mostre a evidência e não as una, exclua ou encerre por conta própria.
 - Respeite o fluxo real. No guia pessoal, use **A fazer** antes do início, **Em andamento** para execução ou reprovação, **Testes** quando a entrega verificável ainda requer validação ou aceite e **Concluído** somente com todos os critérios comprovados. Merge, CI verde e ausência de informação não substituem aceite exigido. Não reabra uma tarefa por falta de acesso a uma prova.
-- Ao sincronizar, releia a issue antes de cada escrita, preserve edições alheias e aplique só a diferença necessária pelos campos e transições permitidos. Registre evidências novas com resultado, versão e pendências sem dados privados. Para nova demanda confirmada no escopo, só crie tarefa se o fluxo autorizar e a busca por duplicatas for conclusiva. Siga a ordem de prioridades acordada.
-- Reabra e confira cada resultado. Em resposta incerta, pesquise a chave, o histórico ou o vínculo antes de repetir. Se persistir dúvida ou faltar permissão, prossiga nos itens independentes. Uma segunda execução sem mudança não deve criar tarefa, comentário ou transição.
+- Ao sincronizar, use o conector pessoal ou o navegador autorizado. Releia a issue e confira a versão antes de cada escrita. Se algo mudou, recalcule o plano. Preserve edições alheias. Aplique apenas as diferenças comprovadas nos campos permitidos. Em `registrar`, anexe cada evidência nova com sua marca, resultado, versão, referência e pendência antes da eventual transição. Se uma etapa falhar, não conclua o item.
+- Para nova demanda confirmada sem chave, só crie tarefa se o fluxo autorizar e a busca por duplicatas for conclusiva. Releia a chave criada e inclua-a no próximo retrato. Confira também descrição, critérios e prioridade contra o guia e a ordem da coluna, que exigem interpretação do Codex.
+- Reabra e confira cada resultado. Em resposta incerta, pesquise a chave, o histórico ou o vínculo antes de repetir. Se persistir dúvida ou faltar permissão, prossiga nos itens independentes. Rode o comparador novamente com dados atualizados. Confirme que não restam ações aplicáveis. Uma pendência pode continuar visível sem gerar nova escrita.
 
 Informe projetos e fontes cobertos. Por divergência, entregue chave ou título, estado encontrado, evidência, recomendação, ajuste confirmado ou motivo da pendência. Agrupe no fim apenas decisões que realmente exijam o dono.
