@@ -1,4 +1,4 @@
 interface:
   display_name: "Preparar aceite"
-  short_description: "Compare critérios, evidências e testes pendentes"
-  default_prompt: "Use $preparar-aceite para listar evidências e pendências da entrega atual sem alterar nada."
+  short_description: "Monte um roteiro de aceite só com os testes humanos"
+  default_prompt: "Use $preparar-aceite para conferir a versão e gerar um formulário com os testes que ainda dependem de mim."
