@@ -1,0 +1,28 @@
+name: Verificar skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Testar instalação em pasta temporária
+        shell: pwsh
+        run: ./tests/instalacao.ps1
+      - name: Conferir inventário Git local
+        run: python -B tests/inventario.py -v
+      - name: Testar validação, PRs, Jira e integração sem contas externas
+        run: python -B -m unittest discover -s tests -p "test_*.py" -v
