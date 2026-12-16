@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $raiz = Join-Path $PSScriptRoot '..' -Resolve
 $instalar = Join-Path $raiz 'scripts/instalar.ps1'
 $temp = [IO.Directory]::CreateTempSubdirectory('codex-skills-').FullName
-$nomes = @('continuar-desenvolvimento', 'revisar-prs-abertos')
+$nomes = @('continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite')
 try {
     & $instalar -Destino $temp -WhatIf
     if (Get-ChildItem -LiteralPath $temp -Force) { throw 'WhatIf escreveu no destino' }

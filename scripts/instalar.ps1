@@ -4,7 +4,7 @@ param([string]$Destino = (Join-Path $HOME '.agents/skills'))
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Este instalador usa junções de diretório do Windows.' }
 $fonte = Join-Path $PSScriptRoot '../skills' -Resolve
-$pendentes = foreach ($nome in @('continuar-desenvolvimento', 'revisar-prs-abertos')) {
+$pendentes = foreach ($nome in @('continuar-desenvolvimento', 'revisar-prs-abertos', 'mapear-worktrees', 'preparar-aceite')) {
     $origem = Join-Path $fonte $nome
     if (!(Test-Path -LiteralPath (Join-Path $origem 'SKILL.md') -PathType Leaf)) {
         throw "Fonte incompleta em $origem"
