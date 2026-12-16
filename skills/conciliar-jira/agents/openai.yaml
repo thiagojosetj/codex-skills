@@ -1,0 +1,4 @@
+interface:
+  display_name: "Conciliar Jira"
+  short_description: "Confira divergências entre Jira, Git e entregas"
+  default_prompt: "Use $conciliar-jira para comparar o quadro pessoal com Git, PRs e documentos e mostrar as divergências."
