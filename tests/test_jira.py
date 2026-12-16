@@ -94,6 +94,36 @@ class TestJira(unittest.TestCase):
         with self.assertRaises(ValueError):
             conciliar(dict(site="demo.invalid", itens=[]), GUIA.replace("demo.invalid/browse", "externo.invalid/browse"))
 
+    def test_relatorios_da_mesma_entrega(self):
+        ver = dict(head="abc", id="abc", local=False, hash="123")
+        val = dict(status="ok", versao=ver, perfil="demo", etapas=[{"status": "ok"}])
+        row = dict(repo="equipe/app", number=7, state="MERGED", merge="abc", base_branch="main",
+                   unresolved=0, review="APPROVED", merge_ci="SUCCESS")
+        pr = dict(repo="equipe/app", numero=7, destino="main", relatorio=dict(status="ok", prs=[row]))
+        item = tarefa(criterios=["C1", "testes_locais"], validacao=val, pr=pr)
+        acoes = plano(item)[0]["acoes"]
+        self.assertEqual(acoes["estado"], "Concluído")
+        self.assertEqual(len(acoes["registrar"]), 4)
+        item.update(registros=list(acoes["registrar"]), estado="Concluído")
+        self.assertEqual(plano(item), [])
+        item["estado"] = "Testes"
+        for campo, valor in [("merge_ci", "PENDING"), ("merge", "outra"), ("base_branch", "outra"),
+                            ("unresolved", 1), ("number", 8), ("state", "OPEN")]:
+            original = row[campo]
+            row[campo] = valor
+            self.assertNotIn("estado", plano(item)[0]["acoes"])
+            row[campo] = original
+        row["merge_ci"] = "FAILURE"
+        self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
+
+    def test_resultados_locais_ou_parciais_nao_aprovam_commit(self):
+        for status, local, etapa in [("plano", False, "ok"), ("ok", True, "ok"),
+                                     ("parcial", False, "ok"), ("ok", False, "falhou")]:
+            ver = dict(id="abc", head="abc", local=local, hash="123")
+            val = dict(status=status, versao=ver, etapas=[dict(status=etapa)], perfil="app")
+            item = tarefa(criterios=["testes_locais"], validacao=val)
+            self.assertEqual(plano(item)[0]["acoes"], {})
+
     def test_cli_arquivo_e_stdin(self):
         with TemporaryDirectory() as tmp:
             guia, arquivo = Path(tmp) / "guia.md", Path(tmp) / "itens.json"
