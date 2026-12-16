@@ -62,9 +62,12 @@ Monte os dados automaticamente a partir das consultas autorizadas e de resultado
 ```powershell
 $item.validacao = $validacao
 $item.pr = @{repo = $repo; numero = $numero; destino = $destino; relatorio = $monitor}
+if ($workflow) { $item.pr.workflow = $workflow }
 $json = @{site = $sitePessoal; itens = @($item)} | ConvertTo-Json -Depth 20 -Compress
 $json | py -B ./scripts/conciliar.py
 ```
+
+Quando exigida CI por push, defina `$workflow` com o arquivo da CI usado em `--workflow`, inclusive se não houver execução disponível. O comparador confere a execução específica além do agregado. Testes manuais não substituem o relatório para `testes_locais`. Preserve todos os critérios funcionais e de aceite separados.
 
 ## Resolver sem repetir operações
 

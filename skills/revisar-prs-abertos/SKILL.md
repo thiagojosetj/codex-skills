@@ -19,12 +19,14 @@ Quando houver GitHub CLI autenticada para github.com e Python 3, prefira o [moni
 
 ```powershell
 py -B scripts/acompanhar.py --repo equipe/app --pr 7 11 --rodadas 3 --intervalo 60
+$monitor = py -B scripts/acompanhar.py --repo equipe/app --pr 7 --workflow ci.yml | ConvertFrom-Json
 py -B scripts/acompanhar.py --repo equipe/app --autor ana --excluir 9 12
 ```
 
 - Forneça um repositório por vez. Use a lista fechada em `--pr` ou o login confirmado em `--autor` para descobrir os abertos desse autor. Com ambos, confira a autoria dos números pedidos. `--excluir` prevalece. A seleção inicial fica fixa, inclusive se um PR fechar. Não amplie o escopo para preencher lacunas.
 - Por padrão há uma leitura. Para acompanhar CI ou revisão em andamento, escolha de 1 a 20 rodadas e intervalo de 30 a 600 segundos. A saída JSON final contém `prs` da última rodada, `mudancas` e `erros`. Falhas interrompem as rodadas após consultar os demais números conhecidos. Código 0 indica consulta completa, inclusive lista vazia. Código 1 indica consulta incompleta ou falha. Código 2 indica argumentos inválidos.
 - Compare `head`, `base` e `base_branch` com a versão revisada. Qualquer mudança de versão exige reavaliação. Confira `state`, `draft`, `review`, `threads`, `unresolved` e a CI agregada `ci` do HEAD. Após merge, `merge` e `merge_ci` identificam o commit integrado e seus checks agregados. Confirme a execução específica no destino. Valores nulos indicam ausência de informação. O monitor não decide merge nem comprova que todas as regras foram atendidas.
+- Quando a CI do destino for disparada por push, identifique o arquivo real em .github/workflows e passe seu nome em `--workflow`. Após merge, `destino` informa a execução do arquivo para o SHA, repositório e branch de destino. Confirme status completed e conclusão success. Ausência de execução, cancelamento ou falha requer acompanhamento. Confira separadamente outros workflows e checks obrigatórios. Use esse objeto no fluxo de Jira quando autorizado.
 - Sem monitor ou diante de lacunas, consulte o provedor diretamente com os mesmos filtros. Se o pedido for apenas acompanhamento, reporte mudanças e pendências sem publicar nada. Na revisão completa, leia também o diff e as discussões, ausentes do relatório.
 
 ## Revisar cada PR
