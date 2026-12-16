@@ -1,0 +1,4 @@
+interface:
+  display_name: "Conferir versão"
+  short_description: "Descubra por que a alteração ainda não apareceu"
+  default_prompt: "Use $conferir-versao para identificar onde a alteração deixou de chegar ao ambiente em uso."
