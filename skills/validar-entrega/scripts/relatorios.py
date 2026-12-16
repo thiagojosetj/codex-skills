@@ -4,6 +4,7 @@ from xml.etree import ElementTree as ET
 
 LINT = "android-app/app/build/reports/lint-results-debug.xml"
 PIT = "backend/target/pit-reports/mutations.xml"
+PIT_GRADLE = "domain/build/reports/pitest/mutations.xml"
 
 
 def arquivos(raiz, perfil):
@@ -14,6 +15,8 @@ def arquivos(raiz, perfil):
         yield from (raiz / "backend/target").glob("failsafe-reports/TEST-*.xml")
     if perfil == "gastos":
         yield raiz / PIT
+    if perfil == "gradle":
+        yield raiz / PIT_GRADLE
 
 
 def assinaturas(raiz, perfil):
@@ -46,17 +49,25 @@ def resumir(raiz, perfil, antes):
                 pendencias.append(grupo + " com testes ignorados")
             if not totais["tests"] and (grupo == "surefire" or perfil in {"estudos", "calendario"}):
                 pendencias.append(grupo + " sem evidência nova de testes")
-    if perfil == "gastos":
-        pit = raiz / PIT
+    if perfil in {"gastos", "gradle"}:
+        pit = raiz / (PIT if perfil == "gastos" else PIT_GRADLE)
+        detectadas = 0
         mutacoes = Counter()
         if pit in novos:
             for _, node in ET.iterparse(pit):
                 if node.tag == "mutation":
                     mutacoes[node.attrib["status"]] += 1
+                    detectadas += node.get("detected") == "true"
                     node.clear()
         resumo["pit"] = dict(mutacoes)
         if not mutacoes:
             pendencias.append("PIT sem mutações novas comprovadas")
+        elif perfil == "gradle":
+            # Gradle também exige mutationThreshold e failWhenNoMutations.
+            total = sum(mutacoes.values())
+            resumo["pit_detectadas"] = detectadas
+            if 100 * detectadas < 95 * total:
+                falhas.append("PIT abaixo do piso de 95% do perfil Gradle")
         if resumo.get("surefire", {}).get("skipped"):
             falhas.append("O projeto exige zero testes ignorados")
     if perfil == "android":

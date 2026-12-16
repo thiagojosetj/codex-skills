@@ -91,6 +91,17 @@ class Checkout(unittest.TestCase):
         self.gravar(SUITE, PASS.replace('skipped="0"', 'skipped="1"'))
         self.assertTrue(resumir(self.root, "gastos", {})[1])
 
+    def test_piso_pit_gradle(self):
+        for detectadas in (18, 19):
+            xml = '<mutation detected="true" status="KILLED"/>' * detectadas
+            xml += '<mutation detected="false" status="SURVIVED"/>' * (20 - detectadas)
+            self.gravar("domain/build/reports/pitest/mutations.xml",
+                        "<mutations>" + xml + "</mutations>")
+            meta, falhas, faltam = resumir(self.root, "gradle", {})
+            self.assertEqual(meta["pit_detectadas"], detectadas)
+            self.assertEqual(bool(falhas), detectadas == 18)
+            self.assertFalse(faltam)
+
     def test_lint_informativo_e_bloqueante(self):
         self.gravar(LINT, '<issues><issue id="AndroidGradlePluginVersion"/></issues>')
         self.assertFalse(resumir(self.root, "android", {})[1])
