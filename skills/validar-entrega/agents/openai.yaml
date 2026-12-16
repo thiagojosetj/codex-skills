@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validar entrega"
+  short_description: "Rode verificações locais e confira a versão testada"
+  default_prompt: "Use $validar-entrega para testar esta entrega com dados fictícios e apontar falhas e lacunas."
