@@ -1,0 +1,4 @@
+interface:
+  display_name: "Avaliar integração"
+  short_description: "Compare serviços, custos e permissões de uso"
+  default_prompt: "Use $avaliar-integracao para recomendar uma alternativa com fontes oficiais e propor um ensaio sem ativação."
