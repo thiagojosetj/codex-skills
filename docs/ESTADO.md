@@ -1,23 +1,19 @@
 # Estado em 16/12/2026
 
-## Objetivo e entrega
+## Entrega
 
-Dez skills com seleção automática e instalação compartilhada no Windows. A manutenção segue AGENTS.md. A preferência do dono é delegar escolhas técnicas e avançar pela fila autorizada, evitando perguntas de rotina. Pedidos delimitados continuam delimitados. O fluxo de desenvolvimento preserva as permissões de cada projeto e reúne bloqueios somente após esgotar o trabalho independente.
+Na main, a versão funcional `3be0e9d` conecta os scripts de validação local, monitoramento de PRs e conciliação do Jira ao desenvolvimento autônomo. A documentação em `5b7ba38` inclui o [guia de automação](AUTOMACAO.md). Os dez comandos originais continuam disponíveis pelas mesmas junções. O dono prefere escolhas técnicas autônomas, andamento nas tarefas independentes e commits pequenos por mudança coerente.
 
-Na branch main, a versão funcional `a28fa6d` inclui seis comandos novos, quatro atualizados, o inventário local de worktrees e a correção dos destinos relativos no instalador. A tabela de uso está no [README](../README.md).
+## Verificação
 
-## Evidências
-
-- Dez fontes aprovadas no quick_validate.py. Metadados de interface e links internos conferidos.
-- `tests/instalacao.ps1` passou em diretório temporário. Cobriu simulação, conflito no último destino, caminho relativo, instalação limpa, atualização de quatro para dez e repetição. A instalação compartilhada manteve as quatro junções e acrescentou seis.
-- `py tests/descoberta.py` confirmou dez comandos únicos e habilitados no escopo do usuário, incluindo descrições, exemplos e correspondência com as fontes. O teste passou na raiz e em outros dois projetos.
-- `py tests/inventario.py -v` passou nos três testes. As contagens do inventário também corresponderam às do Git em dois repositórios com múltiplas cópias.
-- As decisões de fila, aprovação, passagem de chat, sincronização e diagnóstico foram avaliadas com exemplos isolados. Veja os [cenários](../tests/cenarios.md). Não houve criação de chat sucessor, mudanças em PR, escrita em Jira ou deploy para testar comandos.
+- O validador instalado executou o próprio perfil de skills com o hash do plano. Passaram a instalação temporária, os 3 testes do inventário, os 33 testes de validação, PRs, Jira e integração e a descoberta dos 10 comandos.
+- O modo de planejamento identificou as oito estruturas de projeto sem rodar os builds dos aplicativos. O perfil local não substitui CI externa nem testes humanos.
+- O teste integrado usou Git temporário, build sintético em PowerShell, PR simulado e quadro fictício. Conferiu o bloqueio sem aceite e a repetição sem duplicações. A API do GitHub aceitou os dois documentos GraphQL com a consulta ao repositório desativada para o teste de esquema.
+- A CI isolada do próprio catálogo roda no Windows em pushes e PRs para main. Consulte o [histórico de execuções](https://github.com/thiagojosetj/codex-skills/actions/workflows/ci.yml) pelo SHA publicado.
+- O conector disponível não listou o quadro pessoal. Não houve alteração em PRs ou issues para teste. Dados pessoais, anexos e relatórios ficam fora do repositório. A aplicação de ajustes depende de acesso ao site correto e do pedido vigente.
 
 ## Retomada
 
-Não há tarefa autônoma restante nesta entrega. As operações externas das skills seguem dependentes de acesso e de um pedido real no projeto de destino.
+Não há tarefa de implementação restante. Quando houver relato de uso ou pedido de melhoria, use o prompt abaixo.
 
-**Prompt para o próximo chat**
-
-> Leia AGENTS.md e docs/ESTADO.md no projeto codex-skills. Confira Git e os dez comandos com os testes do README. Se houver falha reproduzível ou uma mudança solicitada, resolva-a com autonomia, acrescente cobertura, confira o diff e repita os testes. Preserve instalações alheias e use simulação para efeitos externos.
+> Leia AGENTS.md e docs/ESTADO.md em codex-skills. Confira Git e a CI do último push. Reproduza o comportamento relatado em ambiente isolado, corrija a causa, execute o perfil de skills com o hash do plano e valide a descoberta. Preserve os limites de publicação e não use PRs ou issues reais para testar.
