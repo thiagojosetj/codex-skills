@@ -1,0 +1,4 @@
+interface:
+  display_name: "Minhas pendências"
+  short_description: "Identifique o que realmente depende de você"
+  default_prompt: "Use $minhas-pendencias para separar decisões minhas, trabalho autônomo e dependências externas."
