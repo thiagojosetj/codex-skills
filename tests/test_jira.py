@@ -1,0 +1,112 @@
+"""Reconciliação local com quadro e evidências fictícias."""
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/conciliar-jira/scripts/conciliar.py"
+conciliar = runpy.run_path(str(SCRIPT))["conciliar"]
+GUIA = """## Quadro Jira dos projetos
+O [quadro Projetos pessoais](https://demo.invalid/board) contém duas seções.
+| Projeto | Sigla | Épico | Rótulo |
+|---|---|---|---|
+| App | `APP` | [APP-1](https://demo.invalid/browse/APP-1) | `aplicacao` |
+| Web | `WEB` | [WEB-9](https://demo.invalid/browse/WEB-9) | `web` |
+## Outra seção
+| Outro | `DEV` | [DEV-1](https://outro.invalid/browse/DEV-1) | `ignorar` |
+"""
+
+
+def prova(criterio="C1", versao="abc", tipo="teste", resultado="ok"):
+    return dict(criterio=criterio, versao=versao, tipo=tipo, resultado=resultado, ref="execucao-5")
+
+
+def tarefa(**alteracoes):
+    item = dict(chave="APP-2", estado="Testes", pai="APP-1", rotulos=["aplicacao", "extra"],
+                etapa="entregue", versao="abc", criterios=["C1"], aceite_obrigatorio=False,
+                evidencias=[prova()], registros=[])
+    return {**item, **alteracoes}
+
+
+def plano(*itens):
+    return conciliar(dict(site="demo.invalid", itens=list(itens)), GUIA)
+
+
+class TestJira(unittest.TestCase):
+    def test_aplicar_e_reler_nao_repete(self):
+        item = tarefa(chave="WEB-2", pai=None, rotulos=["extra"], evidencias=[prova(), prova()])
+        acoes = plano(item)[0]["acoes"]
+        self.assertEqual(acoes["pai"], "WEB-9")
+        self.assertEqual(acoes["adicionar_rotulo"], "web")
+        self.assertEqual(acoes["estado"], "Concluído")
+        self.assertEqual(len(acoes["registrar"]), 1)
+        item.update(estado=acoes["estado"], pai=acoes["pai"], registros=list(acoes["registrar"]))
+        item["rotulos"].append(acoes["adicionar_rotulo"])
+        self.assertEqual(plano(item), [])
+
+    def test_aceite_humano_da_mesma_versao(self):
+        for aceite in [prova("aceite", "outro", "humano"), prova("aceite", tipo="teste")]:
+            item = tarefa(estado="Em andamento", aceite_obrigatorio=True, evidencias=[prova(), aceite])
+            self.assertEqual(plano(item)[0]["acoes"]["estado"], "Testes")
+        item["evidencias"] = [prova(), prova("aceite", tipo="humano")]
+        self.assertEqual(plano(item)[0]["acoes"]["estado"], "Concluído")
+
+    def test_nao_concluir_com_lacunas(self):
+        for item in [tarefa(criterios=[]), tarefa(criterios=["C1", "C2"]), tarefa(versao=None),
+                     tarefa(evidencias=[prova(tipo="ci"), prova(tipo="merge")]),
+                     tarefa(aceite_obrigatorio=None), tarefa(evidencias=[])]:
+            with self.subTest(item=item):
+                self.assertNotIn("estado", plano(item)[0]["acoes"])
+
+    def test_provas_antigas_nao_reabrem_nem_sao_registradas(self):
+        linha = plano(tarefa(estado="Concluído", evidencias=[prova(versao="antiga")]))[0]
+        self.assertIn("versao_desatualizada:C1", linha["pendencias"])
+        self.assertEqual(linha["acoes"], {})
+
+    def test_reprovacao_devolve_para_execucao(self):
+        item = tarefa(evidencias=[prova(resultado="falhou")])
+        self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
+        item["registros"] = list(plano(item)[0]["acoes"]["registrar"])
+        item["estado"] = "Em andamento"
+        self.assertEqual(plano(item)[0]["acoes"], {})
+
+    def test_chaves_repetidas_e_duplicatas_suspeitas(self):
+        dados = plano(tarefa(), tarefa(duplicatas=["APP-2"], chave="APP-3"),
+                      tarefa(chave="APP-4"), tarefa(chave="APP-4"))
+        self.assertEqual(len(dados), 3)
+        for linha in dados:
+            self.assertIn("possivel_duplicata", linha["pendencias"])
+            self.assertEqual(linha["acoes"], {})
+
+    def test_itens_independentes_e_sites(self):
+        dados = plano({"chave": "APP-3", "acesso": False}, tarefa(chave="APP-1"),
+                      tarefa(chave="DEV-2"), tarefa())
+        self.assertEqual(dados[1]["acoes"]["estado"], "Concluído")
+        self.assertEqual(dados[2]["pendencias"], ["sem_acesso"])
+        for posicao in (0, 2, 3):
+            self.assertEqual(dados[posicao]["acoes"], {})
+        with self.assertRaises(ValueError):
+            conciliar(dict(site="outro.invalid", itens=[tarefa()]), GUIA)
+        with self.assertRaises(ValueError):
+            conciliar(dict(site="demo.invalid", itens=[]), GUIA.replace("demo.invalid/browse", "externo.invalid/browse"))
+
+    def test_cli_arquivo_e_stdin(self):
+        with TemporaryDirectory() as tmp:
+            guia, arquivo = Path(tmp) / "guia.md", Path(tmp) / "itens.json"
+            guia.write_text(GUIA, encoding="utf-8")
+            arquivo.write_text(json.dumps(dict(site="demo.invalid", itens=[tarefa()])), encoding="utf-8-sig")
+            cmd = [sys.executable, "-B", str(SCRIPT), "--guia", str(guia)]
+            a = subprocess.check_output(cmd + [str(arquivo)])
+            self.assertEqual(a, subprocess.check_output(cmd, input=arquivo.read_bytes()))
+            self.assertEqual(json.loads(a), plano(tarefa()))
+            erro = subprocess.run(cmd, input=b"{", capture_output=True)
+            self.assertEqual(erro.returncode, 2)
+            self.assertEqual(erro.stdout, b"")
+
+
+if __name__ == "__main__":
+    unittest.main()
