@@ -34,6 +34,15 @@ No notebook do dono, se o guia local coordenador-codex/COORDENADOR.md for aplic�
 3. Inspecione o diff completo, inclusive arquivos novos. Faça o máximo de commits pequenos e coerentes por mudança independente. Prepare só caminhos ou trechos próprios, revise conteúdo e espaços antes de cada commit, siga a convenção de mensagens e confira o resultado. Não inclua conteúdo alheio já preparado.
 4. Quando couber, reconfirme remoto, destino, conteúdo e autorizações de publicação. Se exigida aprovação do conteúdo exato, apresente-o e aguarde para publicar. Nunca force push. Confira PR existente antes de abrir outro. Relacione PRs da tarefa quando possível, com testes e dependências. Após resposta incerta, consulte o estado antes de repetir uma escrita.
 
+## Usar os auxiliares sem pedir outros comandos
+
+Quando aplicável, leia as instruções das skills auxiliares instaladas e use os scripts a partir das respectivas pastas. Não solicite ao dono que rode comandos ou prepare relatórios. A seleção de um auxiliar não concede autorização adicional.
+
+1. Se houver várias cópias, localize a ativa com `mapear-worktrees/scripts/inventario.py`. Após editar, gere o plano de `validar-entrega/scripts/validar.py`, confira a cópia e os comandos e execute com `--executar --hash` e a assinatura do plano. Corrija falhas verificadas, repita o necessário e guarde a saída da versão efetivamente testada. Não atribua o teste de uma árvore modificada ao commit posterior.
+2. Para PRs no escopo, acompanhe versões, revisões e CI com `revisar-prs-abertos/scripts/acompanhar.py`. Use o número do PR aberto ou confirmado. Aproveite a espera por checks para avançar no trabalho independente. Reavalie após mudança de versão. O acompanhamento não autoriza comentar ou integrar.
+3. Se houver Jira autorizado, use `conciliar-jira/scripts/conciliar.py` com os dados conferidos e as evidências pertinentes. Releia e sincronize só mudanças válidas. Confira o resultado. A ausência de um auxiliar não impede usar as ferramentas equivalentes do projeto.
+4. Mantenha relatórios no ambiente local, sem publicá-los integralmente. Resuma evidências de testes, PR e Jira na retomada. Pare de consultar quando houver resultado definitivo, bloqueio ou limite de acompanhamento. Não instale tarefas em segundo plano.
+
 ## Repetir o ciclo dentro do escopo
 
 Após cada entrega, confira os resultados, revise o diff, registre a versão e as pendências e atualize a fila. Em pedido aberto, comece imediatamente a próxima ação autorizada. Não encerre só porque um commit, PR ou tarefa terminou. Se uma etapa exigir acesso, aprovação ou teste do dono, prepare o restante e passe à próxima frente independente. Não reexecute ações incertas nem volte a itens bloqueados sem nova evidência.
