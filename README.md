@@ -21,6 +21,21 @@ O Codex decide os detalhes técnicos, verifica o resultado e segue para outra ta
 
 A seleção automática fica habilitada. Ela por si só não autoriza escritas. Para simular uma revisão, acrescente “somente leitura, sem comentar nem integrar”. O Codex precisa de acesso ao provedor para conferir requisitos e publicar. As regras do repositório e as decisões pendentes continuam valendo. O acordo pessoal de Jira depende do guia local do dono. Em outros ambientes, combine o fluxo antes de gravar.
 
+## Automação durante o desenvolvimento
+
+Basta usar `$continuar-desenvolvimento` no projeto. O Codex identifica a cópia certa e escolhe os auxiliares pertinentes ao pedido. Para limitar efeitos, peça uma consulta específica.
+
+| Pedido | Resultado |
+|---|---|
+| `$validar-entrega` | Planeja os comandos, confere o checkout e roda as verificações aplicáveis. Distingue falha, execução parcial e troca de versão. |
+| `$revisar-prs-abertos Apenas acompanhe os PRs 7 e 11, sem comentar nem integrar.` | Consulta versões, revisões, discussões e CI. Acompanha o workflow do destino quando aplicável. |
+| `$conciliar-jira Confira as tarefas em Testes.` | Compara as evidências da mesma versão, detecta divergências e lista ações sem gravar. |
+| `$conciliar-jira Sincronize as entregas confirmadas deste projeto.` | O Codex aplica os ajustes permitidos pelo conector ou navegador autorizado e confere o resultado. |
+
+O monitor lê o GitHub em rodadas limitadas durante a execução. O comparador de Jira não tem credenciais nem conexão própria. O Codex reúne os dados necessários e usa a sessão pessoal disponível. Sem acesso, registra a lacuna. O plano de ações não substitui o aceite exigido.
+
+Os scripts usam a biblioteca padrão do Python 3.11 ou posterior. Cada projeto ainda precisa das próprias ferramentas de build. O monitor de GitHub usa a CLI `gh` autenticada. Consulte o [guia dos scripts](docs/AUTOMACAO.md) para reproduzir as verificações.
+
 ## Instalação no Windows
 
 Em PowerShell 7, a partir deste clone, confira os destinos e instale.
@@ -40,11 +55,12 @@ Com Git, Python 3 e Codex CLI no PATH, use PowerShell 7 na raiz do clone.
 
 ```powershell
 ./tests/instalacao.ps1
-py tests/inventario.py -v
-py tests/descoberta.py
+py -B tests/inventario.py -v
+py -B -m unittest discover -s tests -p "test_*.py" -v
+py -B tests/descoberta.py
 ```
 
-Os dois primeiros testes usam diretórios temporários. O último requer instalação e consulta o catálogo do Codex sem iniciar uma conversa. Confira também os [cenários de decisão](tests/cenarios.md).
+A [CI no Windows](.github/workflows/ci.yml) roda as três primeiras verificações em pushes e PRs para main. Os testes usam diretórios temporários e respostas simuladas para GitHub e Jira. A descoberta requer uma instalação local do Codex e consulta o catálogo sem iniciar uma conversa. Confira também os [cenários de decisão](tests/cenarios.md).
 
 O [inventário de worktrees](skills/mapear-worktrees/scripts/inventario.py) funciona sem bibliotecas adicionais. Exemplo para um repositório cuja base local já foi confirmada como `origin/main`.
 
