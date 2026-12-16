@@ -1,0 +1,4 @@
+interface:
+  display_name: "Preparar aceite"
+  short_description: "Compare critérios, evidências e testes pendentes"
+  default_prompt: "Use $preparar-aceite para listar evidências e pendências da entrega atual sem alterar nada."
