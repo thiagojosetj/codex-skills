@@ -1,4 +1,4 @@
 interface:
   display_name: "Mapear worktrees"
-  short_description: "Localize a cópia ativa e confira divergências locais"
-  default_prompt: "Use $mapear-worktrees para localizar a cópia da tarefa atual sem alterar o Git."
+  short_description: "Localize a cópia ativa e o histórico já integrado"
+  default_prompt: "Use $mapear-worktrees para identificar a cópia da tarefa e comparar as demais com a base local sem alterar o Git."
