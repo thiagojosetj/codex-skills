@@ -35,4 +35,6 @@ def versao(root: Path) -> dict:
             raise ValueError("Há submódulo ou diretório modificado. Valide essa cópia separadamente.")
         else:
             digest.update(b"D")
-    return {"head": head, "branch": branch, "local": bool(raw), "hash": digest.hexdigest()}
+    assinatura = digest.hexdigest()
+    return {"head": head, "branch": branch, "local": bool(raw), "hash": assinatura,
+            "id": "local:" + assinatura if raw else head}

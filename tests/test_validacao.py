@@ -51,6 +51,9 @@ class Checkout(unittest.TestCase):
         self.gravar("rascunho.txt", "extra")
         resultados.append(versao(self.root))
         self.assertFalse(resultados[0]["local"])
+        self.assertEqual(resultados[0]["id"], resultados[0]["head"])
+        self.assertEqual(len({r["id"] for r in resultados}), 5)
+        self.assertTrue(all(r["id"] == "local:" + r["hash"] for r in resultados[1:]))
         self.assertEqual(len({r["hash"] for r in resultados}), 5)
         self.assertEqual(len({r["head"] for r in resultados}), 1)
 
