@@ -12,6 +12,27 @@ Escolha e execute as verificações aplicáveis sem pedir ao dono que selecione 
 1. Use o pedido, as instruções locais e o registro de retomada para localizar a alteração e seus critérios. Confira raiz, worktree, branch, SHA e estado do índice e dos arquivos. Se houver mudanças locais, identifique também o conteúdo relevante por hashes, inclusive arquivos novos. Após merge, confira qual commit foi integrado e valide a versão pedida.
 2. Consulte scripts, documentação e CI do projeto. Priorize o comando oficial de validação completa quando exigido. Identifique as etapas que ele cobre para evitar duplicação. Inclua os testes da mudança e os casos de erro aplicáveis.
 
+## Automatizar a execução na cópia correta
+
+Use [validar.py](scripts/validar.py) com Python 3.11+ e Git. Resolva o script a partir da pasta da skill e informe a raiz absoluta da worktree. Na sessão PowerShell, capture os objetos em memória. O plano não executa builds. Confira o perfil e os scripts locais antes de executar qualquer código.
+
+```powershell
+$script = Join-Path $HOME '.agents/skills/validar-entrega/scripts/validar.py'
+$plano = py -B $script $raiz | ConvertFrom-Json
+```
+
+Compare o plano com as instruções e a CI da branch. Respeite pausas. Use somente em código confiável e ambiente de teste isolado, sem serviços ou dados de produção. Prepare as dependências faltantes quando permitido. Se precisar de npm ci, use uma cópia isolada para não substituir node_modules do dono. Para projetos Python, use o intérprete do ambiente do projeto. Em pedidos de execução, prossiga por conta própria depois dessa conferência.
+
+```powershell
+$validacao = py -B $script $raiz --executar --hash $plano.versao.hash | ConvertFrom-Json
+$codigo = $LASTEXITCODE
+```
+
+- Código 0 significa `plano` ou `ok` conforme o modo. Só `ok` comprova o perfil local. 1 indica falha, 2 erro de entrada ou ambiente, 3 resultado parcial, 4 mudança de versão. Leia também as etapas, os relatórios e as pendências. Para diagnosticar uma falha local, use `--detalhes` e preserve logs privados em stderr. Registre a primeira falha, mesmo se depois passar.
+- A identificação combina HEAD, índice, estado e conteúdo de arquivos modificados e novos conhecidos pelo Git, sem incluir ignorados. O campo `versao.id` contém o SHA em cópia limpa ou uma assinatura local com prefixo `local:` para alterações não publicadas. Guarde o relatório para a conciliação autorizada. Se houver nova edição, refaça o plano e valide a versão correta.
+- O perfil de Gastos executa verify.ps1 e confere Surefire e PIT. O de Carteira usa check.ps1 e permite validação parcial sem Docker. Se o verificador parar, há etapas independentes de reserva. Os demais perfis cobrem Gradle, Android, Python com frontend, Maven com frontend, estúdio e este catálogo. O [plano de cada perfil](scripts/perfis.py) não substitui verificações adicionais exigidas pela branch, CI da imagem, dispositivo ou aceite humano.
+- Se o plano não corresponder, o script faltar ou a estrutura não for reconhecida, siga pelos comandos locais conferidos. Não trate indisponibilidade do auxiliar como impedimento da tarefa.
+
 ## Executar e interpretar
 
 - Inspecione os efeitos dos comandos. Use perfis de teste, dados sintéticos e serviços isolados. Preserve contas reais, integrações, filas e agendas desativadas. Se uma etapa puder sobrescrever trabalho local, use uma cópia temporária fiel à versão pedida. Encerre apenas recursos que você iniciou.
