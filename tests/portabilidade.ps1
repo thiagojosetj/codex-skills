@@ -92,6 +92,16 @@ try {
             throw "Atualização não propagada ao $app"
         }
     }
+    $entrada = Join-Path $clone 'skills/validar-entrega/SKILL.md'
+    $original = Get-Content -LiteralPath $entrada -Raw -Encoding utf8
+    foreach ($campo in @('disable-slash-command: true', 'user-invocable: false', 'disable-model-invocation: true')) {
+        $alterado = $original.Replace('name: validar-entrega', ('name: validar-entrega' + [Environment]::NewLine + $campo))
+        Set-Content -LiteralPath $entrada -Value $alterado -Encoding utf8
+        Assert-RecusaDoInstalador { & $instalar @todos -Verificar } 'Metadados incompatíveis'
+    }
+    Set-Content -LiteralPath $entrada -Value $original -Encoding utf8 -NoNewline
+    Remove-Item -LiteralPath (Join-Path $clone 'skills' $script)
+    Assert-RecusaDoInstalador { & $instalar @todos -Verificar } 'Fonte incompleta'
     'OK: dez comandos em cada aplicativo, 30 vínculos e atualização da fonte'
 } finally {
     $local = (Resolve-Path -LiteralPath $temp).ProviderPath
