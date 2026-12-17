@@ -1,6 +1,6 @@
 # Guia dos scripts
 
-Os auxiliares fazem parte das dez skills existentes. O Codex escolhe os comandos e prepara os dados. Os exemplos em PowerShell 7 permitem conferir o processo na raiz do clone.
+Os auxiliares fazem parte das dez skills existentes. O assistente escolhe os comandos e prepara os dados. Os exemplos em PowerShell 7 permitem conferir o processo na raiz do clone.
 
 ## 1. Testar a versão correta
 
@@ -64,6 +64,16 @@ O monitor usa consultas GraphQL e, quando solicitado, [execuções do workflow d
 
 A [skill de Jira](../skills/conciliar-jira/SKILL.md) inclui o formato de entrada, o exemplo de quadro fictício e o procedimento de sincronização. Aponte o parâmetro `--guia` para o arquivo local do coordenador quando ele não estiver ao lado do clone.
 
-O Codex prepara os dados das tarefas com a autorização existente e inclui os objetos de validação e de monitoramento quando se aplicarem à mesma entrega. O comparador calcula diferenças sem rede. A marca de cada evidência permite reconhecer uma aplicação anterior. Releia a issue antes e depois da escrita autorizada. Não copie logs privados, relatórios brutos ou credenciais no Jira ou no Git.
+Antes da coleta, o assistente pode localizar o quadro e o canal a conferir. Exemplo com duas siglas fictícias e um conector que só informou outro site.
+
+```powershell
+$jira = './skills/conciliar-jira/scripts/conciliar.py'
+$rota = py -B $jira --acesso APP WEB --site-conectado outro.invalid | ConvertFrom-Json
+$rota.verificar
+```
+
+Substitua as siglas pelas do guia confirmado. Sem conector Jira, omita `--site-conectado`. O campo `verificar` indica `navegador` quando o host pessoal não está na lista. O assistente abre o link de `quadro` em uma sessão já autorizada, confirma o site e consulta as tarefas dos projetos selecionados. O script não concede acesso, não muda a conta do conector e não envia dados pela rede. Mantenha o guia e o resultado locais.
+
+O assistente prepara os dados das tarefas com a autorização existente e inclui os objetos de validação e de monitoramento quando se aplicarem à mesma entrega. O comparador calcula diferenças sem rede. A marca de cada evidência permite reconhecer uma aplicação anterior. Releia a issue antes e depois da escrita autorizada. Não copie logs privados, relatórios brutos ou credenciais no Jira ou no Git.
 
 Para exercitar o ciclo sem serviços reais, execute `py -B tests/test_integracao.py -v`. A simulação usa Git temporário, build sintético, respostas de PR simuladas, guia fictício e duas conferências de aceite.
