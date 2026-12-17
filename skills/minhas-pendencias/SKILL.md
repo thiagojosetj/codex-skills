@@ -14,7 +14,7 @@ Faça a triagem em modo de leitura. Entregue o resultado no chat, sem iniciar ta
 Comece pela ação que mais destrava o trabalho. Organize três listas curtas por impacto, identificando o projeto e a tarefa.
 
 - **Preciso decidir ou testar** — indique a decisão ou ação mínima e sugira uma resposta curta que o dono possa usar. Separe testes ainda não feitos de falhas verificadas.
-- **Codex pode avançar** — indique a próxima ação autorizada e como verificar o resultado, sem pedir confirmação de rotina.
+- **O assistente pode avançar** — indique a próxima ação autorizada e como verificar o resultado, sem pedir confirmação de rotina.
 - **Aguardando terceiros** — identifique a dependência, o último retorno confirmado e o que permitirá retomar.
 
 Para cada item, cite a evidência com referência, a recomendação e o efeito de adiar. Se nenhuma ação pessoal estiver pendente nas fontes consultadas, diga isso já na abertura.

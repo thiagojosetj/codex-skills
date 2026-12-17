@@ -1,6 +1,6 @@
 ---
 name: passar-chat
-description: Preparar a passagem de uma tarefa para outro chat do Codex, conferir o destino e transferir a execução quando autorizada. Também gera somente o prompt quando pedido.
+description: Preparar a passagem de uma tarefa para outro chat, conferir o destino e transferir a execução quando autorizada. Também gera somente o prompt quando pedido.
 ---
 
 # Passar a tarefa para outro chat
@@ -14,6 +14,8 @@ Leia o pedido, as regras locais de coordenação e o estado registrado. Uma cons
 - Finalize ou estabilize operações em curso antes de passar a execução. Atualize o registro de retomada previsto, salvo em modo de leitura. Escreva um prompt curto com objetivo, arquivo de estado, próxima ação para executar ao começar, restrições e como validar. Exclua segredos e dados privados desnecessários.
 
 ## Transferir uma única vez
+
+No Claude Code ou Antigravity, entregue o prompt pronto para colar com o caminho do projeto, a versão e o próximo teste. Quando não houver acesso a conversas, use os registros locais e indique a limitação. Não envie a tarefa a outro aplicativo por conta própria. Os passos abaixo dependem das ferramentas nativas de projetos do Codex.
 
 1. Com autorização vigente para a passagem, prossiga sem pedir confirmação novamente. Confira em `list_projects` a raiz canônica e o host. Para uma worktree, confirme a origem pelo diretório Git comum. Pasta pai, nome parecido ou chat sem projeto não substituem um destino confirmado.
 2. Use `list_threads` e, se necessário, histórico do host e leitura da conversa candidata para detectar um sucessor da mesma tarefa e etapa. Confira a seção personalizada pelos membros e pelo projeto. Reutilize o sucessor certo sem reenviar a tarefa. Se não houver ferramenta, projeto inequívoco ou modelo exigido disponível, entregue o prompt e a limitação.

@@ -14,7 +14,7 @@ Use somente consultas. Não edite arquivos, execute builds ou testes, atualize G
 
 ## Facilitar a resposta
 
-- Não repasse ao dono testes que o próprio Codex pode executar. Liste-os como verificação técnica pendente. Se não restar teste manual obrigatório, informe isso e dispense o formulário.
+- Não repasse ao dono testes que você pode executar com as ferramentas disponíveis. Liste-os como verificação técnica pendente. Se não restar teste manual obrigatório, informe isso e dispense o formulário.
 - Escolha celular, computador ou ambos pelo fluxo e pelo ambiente indicado. Separe aparelhos quando o comportamento esperado diferir. Identifique versão e ambiente, indique pré-condições e use dados de teste. Priorize os poucos passos manuais que destravam a entrega. Cada passo deve ter um identificador estável, uma ação e um resultado observável.
 - Entregue um bloco de texto copiável. Para cada ID, inclua um campo de resposta com as opções “passou / falhou / não testei”. Permita responder só com IDs e status. Exemplo de retorno: `C1 passou, C2 falhou ao salvar, D1 não testei`. Não peça capturas contendo dados privados.
 - Ao receber respostas, confira se correspondem à mesma versão e ao mesmo ambiente, atualize a matriz no chat e reapresente apenas o que falta. Não confunda omissão com aprovação ou falha. Preserve resultados já confirmados e solicite só a distinção que realmente mudar o aceite. Não grave resultados em serviços externos neste fluxo.
