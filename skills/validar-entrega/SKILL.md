@@ -14,10 +14,10 @@ Escolha e execute as verificações aplicáveis sem pedir ao dono que selecione 
 
 ## Automatizar a execução na cópia correta
 
-Use [validar.py](scripts/validar.py) com Python 3.11+ e Git. Resolva o script a partir da pasta da skill e informe a raiz absoluta da worktree. Na sessão PowerShell, capture os objetos em memória. O plano não executa builds. Confira o perfil e os scripts locais antes de executar qualquer código.
+Use [validar.py](scripts/validar.py) com Python 3.11+ e Git. Resolva o script a partir da pasta da skill e informe a raiz absoluta da worktree. Em PowerShell, defina `$pastaSkill` como a pasta que contém este `SKILL.md` no aplicativo ativo e `$raiz` como a raiz absoluta do projeto. Capture os objetos em memória. O plano não executa builds. Confira o perfil e os scripts locais antes de executar qualquer código.
 
 ```powershell
-$script = Join-Path $HOME '.agents/skills/validar-entrega/scripts/validar.py'
+$script = Join-Path $pastaSkill 'scripts/validar.py'
 $plano = py -B $script $raiz | ConvertFrom-Json
 ```
 

@@ -15,7 +15,7 @@ A chamada explícita autoriza commits, pushes e abertura de PRs pertinentes à t
 
 ## Reconstruir a tarefa
 
-- Identifique objetivo, critérios de aceite, decisões recentes e limites pelo pedido e histórico. Leia instruções aplicáveis, inclusive AGENTS.override.md, AGENTS.md, guia e registro de retomada indicado. Compare o que está pronto, pendente e bloqueado com os arquivos, testes, issue e PR quando existirem. Se o destino de uma ação continuar ambíguo, avance nas partes inequívocas.
+- Identifique objetivo, critérios de aceite, decisões recentes e limites pelo pedido e histórico. Leia instruções aplicáveis, inclusive AGENTS.override.md, AGENTS.md, CLAUDE.md ou GEMINI.md conforme o aplicativo, o guia e o registro de retomada indicado. Compare o que está pronto, pendente e bloqueado com os arquivos, testes, issue e PR quando existirem. Se o destino de uma ação continuar ambíguo, avance nas partes inequívocas.
 - Antes de editar, confira raiz, remotos sem expor credenciais, branch, último commit, upstream, worktrees, status, diff preparado e não preparado e arquivos novos. Localize a cópia ativa. Preserve trabalho alheio inclusive no índice. Prefira branch ou worktree isolada a partir da base correta se houver sobreposição. Não descarte, esconda ou reescreva alterações alheias.
 - Em projetos com Jira, identifique site pessoal, espaço, issue e fluxo antes de mudar código. Confira duplicatas e critérios. Antes da primeira escrita, confirme com o dono projetos, campos e eventos se ainda não acordados. Sem confirmação ou acesso, mantenha o Jira intacto, registre a pendência e siga as regras locais de bloqueio. Nunca substitua um site por outro.
 
@@ -36,7 +36,7 @@ No notebook do dono, se o guia local coordenador-codex/COORDENADOR.md for aplic�
 
 ## Usar os auxiliares sem pedir outros comandos
 
-Quando aplicável, leia as instruções das skills auxiliares instaladas e use os scripts a partir das respectivas pastas. Não solicite ao dono que rode comandos ou prepare relatórios. A seleção de um auxiliar não concede autorização adicional.
+No Codex, a chamada explícita usa `$nome`. No Claude Code e no Antigravity, usa `/nome`. Resolva as skills auxiliares pelo catálogo do aplicativo ativo ou nas pastas irmãs desta skill. Leia o `SKILL.md` correspondente e execute os scripts pelos caminhos absolutos, sem trocar de projeto. Não solicite ao dono que rode comandos ou prepare relatórios. A seleção de um auxiliar não concede autorização adicional.
 
 1. Se houver várias cópias, localize a ativa com `mapear-worktrees/scripts/inventario.py`. Após editar, gere o plano de `validar-entrega/scripts/validar.py`, confira a cópia e os comandos e execute com `--executar --hash` e a assinatura do plano. Corrija falhas verificadas, repita o necessário e guarde a saída da versão efetivamente testada. Não atribua o teste de uma árvore modificada ao commit posterior.
 2. Para PRs no escopo, acompanhe versões, revisões e CI com `revisar-prs-abertos/scripts/acompanhar.py`. Use o número do PR aberto ou confirmado. Aproveite a espera por checks para avançar no trabalho independente. Reavalie após mudança de versão. O acompanhamento não autoriza comentar ou integrar.
