@@ -13,9 +13,16 @@ Determine o modo pelo pedido. Em consulta, simulação ou chamada sem objetivo d
 2. Confirme o destino antes de consultar dados. Se o conector mostrar apenas outro site, use o quadro pessoal em sessão autorizada do navegador quando disponível. Sem acesso, compare as fontes restantes, assinale a sincronização pendente e, apenas no modo de atualização, registre a pendência onde o projeto prevê. Não envie dados para outro site.
 3. Para cada projeto, percorra todas as páginas relevantes. Confira tarefas abertas, as em testes e as concluídas relacionadas ao pedido. Compare critérios, histórico e decisões com a retomada, branches, commits, PRs e CI da versão efetiva. Use chaves, escopo e links para identificar correspondências. Considere migrações, entregas sem PR, PRs sem chave e mais de uma tarefa no mesmo PR. Não associe por semelhança de título isolada.
 
+## Abrir o quadro correto
+
+A partir desta skill, rode `py -B scripts/conciliar.py --acesso APP WEB` substituindo as siglas de exemplo pelas do pedido. Se o conector Jira estiver presente, acrescente `--site-conectado host` para cada host que ele listar com acesso ao Jira. Use `--guia` com o arquivo confirmado se o clone estiver em outro local. O resultado contém dados privados de navegação. Use-o apenas localmente.
+
+- Em `conector`, consulte o destino exato. Em `navegador` ou diante de recusa de acesso ao site, localize a sessão já autorizada do navegador e abra o link `quadro` do guia. Confira o domínio, o nome do quadro e os projetos. Pesquise cada sigla se a lista carregar apenas os cartões visíveis. Restaure o filtro ao terminar.
+- A sugestão de canal não comprova autenticação. Se a conta ou o quadro não conferir, pare as escritas. Preserve as demais conexões. Não copie credenciais nem dados de sessão. Antes de registrar evidência, confira a chave, o histórico e o estado. Reabra o cartão depois e confirme a marca da evidência antes de considerar a gravação concluída.
+
 ## Comparar de forma reproduzível
 
-Execute [conciliar.py](scripts/conciliar.py) com Python 3. O script só lê o JSON produzido pelo Codex e a tabela local do coordenador. Ele não usa rede nem grava arquivos. Prepare um retrato mínimo por consulta, sem textos privados, credenciais ou dados financeiros. Prefira stdin. Se usar arquivo temporário, mantenha-o fora do repositório e remova-o ao terminar.
+Execute [conciliar.py](scripts/conciliar.py) com Python 3. O script lê a tabela local do coordenador e, na conciliação, o JSON preparado pelo assistente. Ele não usa rede nem grava arquivos. Prepare um retrato mínimo por consulta, sem textos privados, credenciais ou dados financeiros. Prefira stdin. Se usar arquivo temporário, mantenha-o fora do repositório e remova-o ao terminar.
 
 Exemplo sintético de entrada para um guia com host fictício `demo.invalid`, épico `APP-1` e rótulo `aplicacao`.
 
@@ -74,7 +81,7 @@ Quando exigida CI por push, defina `$workflow` com o arquivo da CI usado em `--w
 - Liste só divergências e lacunas. Confira pai, rótulo, prioridade, descrição, critérios observáveis, estado e evidências. Diferencie um campo errado de um dado indisponível. Se duas issues parecerem equivalentes, mostre a evidência e não as una, exclua ou encerre por conta própria.
 - Respeite o fluxo real. No guia pessoal, use **A fazer** antes do início, **Em andamento** para execução ou reprovação, **Testes** quando a entrega verificável ainda requer validação ou aceite e **Concluído** somente com todos os critérios comprovados. Merge, CI verde e ausência de informação não substituem aceite exigido. Não reabra uma tarefa por falta de acesso a uma prova.
 - Ao sincronizar, use o conector pessoal ou o navegador autorizado. Releia a issue e confira a versão antes de cada escrita. Se algo mudou, recalcule o plano. Preserve edições alheias. Aplique apenas as diferenças comprovadas nos campos permitidos. Em `registrar`, anexe cada evidência nova com sua marca, resultado, versão, referência e pendência antes da eventual transição. Se uma etapa falhar, não conclua o item.
-- Para nova demanda confirmada sem chave, só crie tarefa se o fluxo autorizar e a busca por duplicatas for conclusiva. Releia a chave criada e inclua-a no próximo retrato. Confira também descrição, critérios e prioridade contra o guia e a ordem da coluna, que exigem interpretação do Codex.
+- Para nova demanda confirmada sem chave, só crie tarefa se o fluxo autorizar e a busca por duplicatas for conclusiva. Releia a chave criada e inclua-a no próximo retrato. Confira também descrição, critérios e prioridade contra o guia e a ordem da coluna, que exigem conferência no quadro.
 - Reabra e confira cada resultado. Em resposta incerta, pesquise a chave, o histórico ou o vínculo antes de repetir. Se persistir dúvida ou faltar permissão, prossiga nos itens independentes. Rode o comparador novamente com dados atualizados. Confirme que não restam ações aplicáveis. Uma pendência pode continuar visível sem gerar nova escrita.
 
 Informe projetos e fontes cobertos. Por divergência, entregue chave ou título, estado encontrado, evidência, recomendação, ajuste confirmado ou motivo da pendência. Agrupe no fim apenas decisões que realmente exijam o dono.
