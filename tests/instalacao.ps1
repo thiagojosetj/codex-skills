@@ -78,3 +78,5 @@ try {
     }
     if (!(Get-ChildItem -LiteralPath $temp -Force)) { [IO.Directory]::Delete($temp) }
 }
+
+& (Join-Path $PSScriptRoot 'portabilidade.ps1')
