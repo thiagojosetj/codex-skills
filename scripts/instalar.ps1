@@ -106,6 +106,35 @@ $resultado = foreach ($app in $catalogos.Keys) {
         }
     }
 }
+# A lista de barras do Antigravity no Windows pode ignorar junções entre unidades.
+# O manifesto aponta diretamente para a fonte e limita a descoberta aos nomes escolhidos.
+if ($catalogos.Contains('Antigravity')) {
+    $manifesto = Join-Path $raiz '.gemini/config/skills.json'
+    $caminho = $fonte.Replace('\', '/')
+    $entrada = [ordered]@{ path = $caminho; include_only = $permitidas }
+    $existente = Get-Item -LiteralPath $manifesto -Force -ErrorAction SilentlyContinue
+    if ($existente) {
+        if ($existente.PSIsContainer -or $existente.LinkType) {
+            throw "Conflito em $manifesto. Local preservado."
+        }
+        $dados = Get-Content -LiteralPath $manifesto -Encoding utf8 -Raw | ConvertFrom-Json
+        $itens = @($dados.entries | Where-Object {
+            $_.path -is [string] -and $_.path.Replace('\', '/').TrimEnd('/') -eq $caminho
+        })
+        if ($itens.Count -ne 1 -or @($permitidas | Where-Object {
+            $_ -cin $itens[0].exclude -or ($null -ne $itens[0].include_only -and $_ -cnotin $itens[0].include_only)
+        }).Count) {
+            $sugestao = $entrada | ConvertTo-Json -Depth 4 -Compress
+            throw "Conflito em $manifesto. Arquivo preservado. Confira a entrada em entries para $sugestao"
+        }
+    } elseif ($Verificar) {
+        throw "Manifesto ausente em $manifesto"
+    } elseif ($PSCmdlet.ShouldProcess($manifesto, 'Registrar as dez skills no Antigravity')) {
+        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $manifesto))
+        $json = @{ entries = @($entrada) } | ConvertTo-Json -Depth 5
+        [void](New-Item -ItemType File -Path $manifesto -Value $json -ErrorAction Stop)
+    }
+}
 if ($Verificar) { return $resultado }
 foreach ($link in $resultado) {
     if ($PSCmdlet.ShouldProcess($link.Alvo, "Vincular a $($link.Origem)")) {
