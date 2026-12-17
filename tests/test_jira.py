@@ -63,6 +63,33 @@ class TestJira(unittest.TestCase):
         with self.assertRaises(ValueError):
             acesso(GUIA, ["APP", "DEV"], [])
 
+    def test_perfil_pessoal_unico_sem_vazar_cadastro(self):
+        with TemporaryDirectory() as tmp:
+            guia = Path(tmp) / "guia.md"
+            guia.write_text(GUIA, encoding="utf-8")
+            cmd = [sys.executable, "-B", str(SCRIPT), "--guia", str(guia),
+                   "--acesso", "APP", "--perfis-twg"]
+            pessoal = dict(site="demo.invalid", domain="demo.invalid", environment="prod",
+                           user="privado", name="conta-pessoal")
+            outro = dict(pessoal, name="outro", site="outro.invalid", domain="outro.invalid")
+            def consultar(perfis, *mais):
+                entrada = json.dumps({"data": {"profiles": perfis}}).encode()
+                saida = subprocess.check_output(cmd + list(mais), input=entrada)
+                self.assertNotIn(b"privado", saida)
+                self.assertNotIn(b"outro", saida)
+                return json.loads(saida)
+            canal = consultar([outro, pessoal])
+            self.assertEqual((canal["verificar"], canal["perfil"]), ("twg", "conta-pessoal"))
+            direto = consultar([pessoal], "--site-conectado", "demo.invalid")
+            self.assertEqual(direto["verificar"], "conector")
+            self.assertNotIn("perfil", direto)
+            for perfis in [[outro], [pessoal, dict(pessoal, name="segunda")],
+                           [dict(pessoal, environment="test")], [dict(pessoal, domain="outro.invalid")],
+                           [dict(pessoal, name="--opcao")]]:
+                fallback = consultar(perfis)
+                self.assertEqual(fallback["verificar"], "navegador")
+                self.assertNotIn("perfil", fallback)
+
     def test_aplicar_e_reler_nao_repete(self):
         item = tarefa(chave="WEB-2", pai=None, rotulos=["extra"], evidencias=[prova(), prova()])
         acoes = plano(item)[0]["acoes"]
