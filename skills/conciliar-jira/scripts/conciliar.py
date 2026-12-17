@@ -14,12 +14,15 @@ ESTADOS = ("A fazer", "Em andamento", "Testes", "Concluído")
 ETAPAS = {"nao_iniciada": "A fazer", "em_execucao": "Em andamento", "entregue": "Testes"}
 
 
-def quadro(texto):
-    """Aceite apenas a tabela do quadro pessoal, com um único host e épicos coerentes."""
+def ler_quadro(texto):
+    """Leia apenas o link e a tabela do guia pessoal confirmado pelo usuário."""
     secao = texto.partition("## Quadro Jira dos projetos")[2].split("\n## ", 1)[0]
-    link = re.search(r"\[quadro Projetos pessoais\]\(https://([\w.-]+)/", secao, re.I)
+    links = re.findall(r"\[quadro Projetos pessoais\]\(([^)]+)\)", secao, re.I)
+    if len(links) != 1:
+        raise ValueError("Quadro pessoal ausente ou ambíguo no guia")
+    link = re.fullmatch(r"https://([a-zA-Z0-9.-]+)/[a-zA-Z0-9_./%:-]+", links[0])
     if not link:
-        raise ValueError("Quadro pessoal ausente no guia")
+        raise ValueError("Use o link HTTPS do quadro sem parâmetros no guia")
     site = link[1].lower()
     projetos = {}
     for linha in secao.splitlines():
@@ -36,7 +39,25 @@ def quadro(texto):
         projetos[sigla] = (pai, rotulo)
     if not projetos:
         raise ValueError("Nenhum projeto mapeado")
+    return site, projetos, links[0]
+
+
+def quadro(texto):
+    site, projetos, _ = ler_quadro(texto)
     return site, projetos
+
+
+def acesso(guia, siglas, sites):
+    """Escolha o canal que deve ser conferido. Não abre páginas nem concede acesso."""
+    site, projetos, url = ler_quadro(guia)
+    selecao = {}
+    for sigla in siglas:
+        if sigla not in projetos:
+            raise ValueError("Projeto ausente no quadro pessoal")
+        pai, rotulo = projetos[sigla]
+        selecao[sigla] = dict(pai=pai, rotulo=rotulo, epico=f"https://{site}/browse/{pai}")
+    return dict(site=site, quadro=url, projetos=selecao,
+                verificar="conector" if site in {s.lower() for s in sites} else "navegador")
 
 
 def lista(valor):
@@ -242,10 +263,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arquivo", nargs="?", type=Path, help="JSON UTF-8, padrão stdin")
     parser.add_argument("--guia", type=Path, default=GUIA)
+    parser.add_argument("--acesso", nargs="+", metavar="SIGLA",
+                        help="Localizar o quadro e os épicos antes da consulta, sem ler JSON")
+    parser.add_argument("--site-conectado", action="append", default=[], metavar="HOST",
+                        help="Host anunciado pelo conector para --acesso. Repita por site")
     args = parser.parse_args()
     try:
-        dados = args.arquivo.read_bytes() if args.arquivo else sys.stdin.buffer.read()
-        saida = conciliar(json.loads(dados), args.guia.read_text(encoding="utf-8-sig"))
+        guia = args.guia.read_text(encoding="utf-8-sig")
+        if args.acesso:
+            if args.arquivo:
+                parser.error("--acesso não aceita um arquivo de tarefas")
+            saida = acesso(guia, args.acesso, args.site_conectado)
+        else:
+            if args.site_conectado:
+                parser.error("--site-conectado requer --acesso")
+            dados = args.arquivo.read_bytes() if args.arquivo else sys.stdin.buffer.read()
+            saida = conciliar(json.loads(dados), guia)
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     print(json.dumps(saida, indent=2, sort_keys=True))
