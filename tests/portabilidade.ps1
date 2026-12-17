@@ -65,6 +65,29 @@ try {
     if (@(& $instalar @todos 6>$null).Count) { throw 'Recriou junções na segunda instalação' }
     if ((Get-Content -LiteralPath $marcador) -ne 'preservar') { throw 'Alterou skill alheia' }
 
+    $manifesto = Join-Path $perfil '.gemini/config/skills.json'
+    $dados = Get-Content -LiteralPath $manifesto -Raw -Encoding utf8 | ConvertFrom-Json
+    $entrada = $dados.entries[0]
+    if ($dados.entries.Count -ne 1 -or $entrada.path -ne (Join-Path $clone 'skills').Replace('\', '/') -or
+        (Compare-Object $nomes $entrada.include_only -CaseSensitive)) {
+        throw 'Manifesto do Antigravity aponta para outra origem ou para comandos incorretos'
+    }
+    $externo = @{ path = 'C:/outras/skills' }
+    $dados.entries += $externo
+    $comTerceiros = $dados | ConvertTo-Json -Depth 6
+    Set-Content -LiteralPath $manifesto -Value $comTerceiros -NoNewline
+    & $instalar @todos 6>$null
+    if ((Get-Content -LiteralPath $manifesto -Raw) -cne $comTerceiros) { throw 'Reescreveu manifesto existente' }
+    $entrada | Add-Member -NotePropertyName exclude -NotePropertyValue @('validar-entrega')
+    foreach ($alteracao in @($dados, @{entries = @($externo)})) {
+        $json = $alteracao | ConvertTo-Json -Depth 6
+        Set-Content -LiteralPath $manifesto -Value $json -NoNewline
+        Assert-RecusaDoInstalador { & $instalar @todos 6>$null } 'Conflito em'
+        Assert-RecusaDoInstalador { & $instalar @todos -Verificar } 'Conflito em'
+        if ((Get-Content -LiteralPath $manifesto -Raw) -cne $json) { throw 'Alterou manifesto em conflito' }
+    }
+    Set-Content -LiteralPath $manifesto -Value $comTerceiros -NoNewline
+
     $script = 'validar-entrega/scripts/validar.py'
     Add-Content -LiteralPath (Join-Path $clone 'skills' $script) -Value '# atualização local'
     if (@(& $instalar @todos -Verificar).Count -ne 30) { throw 'Verificação incompleta' }
