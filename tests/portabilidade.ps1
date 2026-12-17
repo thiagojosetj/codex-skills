@@ -31,6 +31,30 @@ try {
     Assert-RecusaDoInstalador { & $instalar @todos -Verificar } 'Vínculo ausente'
     if (Test-Path -LiteralPath $perfil) { throw 'Simulação ou verificação gravou no perfil' }
 
+    # Não crie nem o primeiro catálogo se o último tiver um conflito.
+    foreach ($obstaculo in @(
+        '.gemini/config',
+        '.gemini/config/skills/avaliar-integracao/SKILL.md',
+        '.gemini/config/global_workflows/avaliar-integracao.md',
+        '.claude/commands/avaliar-integracao.md'
+    )) {
+        $pastaTeste = Join-Path $temp ([guid]::NewGuid().ToString())
+        $arquivo = Join-Path $pastaTeste $obstaculo
+        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $arquivo))
+        Set-Content -LiteralPath $arquivo -Value 'preservar'
+        Assert-RecusaDoInstalador { & $instalar -RaizUsuario $pastaTeste -Aplicativo Todos } 'Conflito em'
+        if ((Test-Path -LiteralPath (Join-Path $pastaTeste '.agents')) -or
+            (Get-Content -LiteralPath $arquivo) -ne 'preservar') { throw "Conflito ignorado em $obstaculo" }
+    }
+    $terceiro = Join-Path $temp 'origem alheia'
+    [void][IO.Directory]::CreateDirectory($terceiro)
+    $conflito = Join-Path $perfil '.claude/skills/validar-entrega'
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $conflito))
+    [void](New-Item -ItemType Junction -Path $conflito -Target $terceiro)
+    Assert-RecusaDoInstalador { & $instalar @todos } 'Conflito em'
+    if ((Get-Item -LiteralPath $conflito).LinkTarget -ne $terceiro) { throw 'Substituiu junção alheia' }
+    [IO.Directory]::Delete($conflito)
+
     # Atualize um perfil com Codex e uma skill alheia, sem recriar os vínculos iniciais.
     if (@(& $instalar -RaizUsuario $perfil).Count -ne 10) { throw 'O padrão deve instalar só no Codex' }
     $externa = Join-Path $perfil '.claude/skills/alheia'
