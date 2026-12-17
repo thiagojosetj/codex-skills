@@ -58,6 +58,8 @@ Sem `-Aplicativo`, a instalação continua limitada ao Codex. Use `Codex`, `Clau
 
 O instalador confere os destinos selecionados antes de criar as junções. Mantém os vínculos válidos. Cada atualização no clone se reflete nos três catálogos locais. Se encontrar outro arquivo ou pasta com o mesmo nome, interrompe a instalação. Mantenha o clone no mesmo caminho. Para desinstalar, confira o tipo e o destino e remova apenas a junção correspondente, preservando a fonte.
 
+O instalador também cria `~/.gemini/config/skills.json` quando ausente. O [manifesto do Antigravity](https://antigravity.google/docs/customization-discovery/) aponta diretamente para a pasta de origem e inclui somente os dez nomes. O menu pode ignorar as junções entre unidades no Windows. Um manifesto existente é preservado. Se houver conflito, confira a entrada indicada pelo instalador antes de prosseguir. Ao desinstalar, retire do manifesto apenas a entrada deste clone.
+
 Abra uma conversa local no projeto e use o prefixo indicado. Se a lista não atualizar, abra uma nova sessão. A instalação não altera agentes remotos, sandboxes ou chats na web. Consulte a [documentação de skills](https://developers.openai.com/codex/skills/).
 
 ## Verificação
