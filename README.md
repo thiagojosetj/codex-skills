@@ -1,10 +1,12 @@
-# Skills pessoais para o Codex
+# Skills pessoais para Codex, Claude Code e Antigravity
 
-Dez comandos em português para desenvolver projetos com menos interrupções. No chat do projeto, digite `$continuar-desenvolvimento` para começar pela tarefa ativa e avançar pela fila autorizada.
+Dez comandos em português para desenvolver projetos com menos interrupções. No chat do projeto, digite `$continuar-desenvolvimento` no Codex ou `/continuar-desenvolvimento` no Claude Code ou Antigravity para começar pela tarefa ativa e avançar pela fila autorizada.
 
-O Codex decide os detalhes técnicos, verifica o resultado e segue para outra tarefa independente se houver bloqueio. Ao terminar, reúne apenas o que ainda exige intervenção humana. Para limitar a execução, especifique, por exemplo, `$continuar-desenvolvimento resolva somente o filtro de datas`. As skills atuam durante a conversa e não instalam agendamentos.
+O assistente decide os detalhes técnicos, verifica o resultado e segue para outra tarefa independente se houver bloqueio. Ao terminar, reúne apenas o que ainda exige intervenção humana. Para limitar a execução, especifique, por exemplo, `$continuar-desenvolvimento resolva somente o filtro de datas`. As skills atuam durante a conversa e não instalam agendamentos.
 
 ## Comandos e efeitos
+
+A tabela usa o prefixo do Codex. No [Claude Code](https://code.claude.com/docs/en/skills) e no [Antigravity](https://antigravity.google/docs/skills/), troque `$` por `/`. Os nomes e scripts são os mesmos. Cada aplicativo usa suas próprias permissões, sessões e integrações. A passagem para outro chat gera uma mensagem pronta para colar quando as ferramentas de criação do Codex estão indisponíveis.
 
 | Comando | Exemplo de pedido | Permissões da chamada explícita |
 |---|---|---|
@@ -19,20 +21,20 @@ O Codex decide os detalhes técnicos, verifica o resultado e segue para outra ta
 | [$conciliar-jira](skills/conciliar-jira/SKILL.md) | Confira as tarefas em Testes. | Relatório por padrão. Com pedido de sincronização, aplica e confere os ajustes autorizados no Jira pessoal |
 | [$avaliar-integracao](skills/avaliar-integracao/SKILL.md) | Qual API atende ao uso pessoal e depois ao público? | Pesquisa documental e recomendação sem conta, contratação ou ativação |
 
-A seleção automática fica habilitada. Ela por si só não autoriza escritas. Para simular uma revisão, acrescente “somente leitura, sem comentar nem integrar”. O Codex precisa de acesso ao provedor para conferir requisitos e publicar. As regras do repositório e as decisões pendentes continuam valendo. O acordo pessoal de Jira depende do guia local do dono. Em outros ambientes, combine o fluxo antes de gravar.
+A seleção automática fica habilitada. Ela por si só não autoriza escritas. Para simular uma revisão, acrescente “somente leitura, sem comentar nem integrar”. O aplicativo precisa de acesso ao provedor para conferir requisitos e publicar. As regras do repositório e as decisões pendentes continuam valendo. O acordo pessoal de Jira depende do guia local do dono. Em outros ambientes, combine o fluxo antes de gravar.
 
 ## Automação durante o desenvolvimento
 
-Basta usar `$continuar-desenvolvimento` no projeto. O Codex identifica a cópia certa e escolhe os auxiliares pertinentes ao pedido. Para limitar efeitos, peça uma consulta específica.
+O comando de continuidade identifica a cópia certa e escolhe os auxiliares pertinentes ao pedido. Para limitar efeitos, peça uma consulta específica.
 
 | Pedido | Resultado |
 |---|---|
 | `$validar-entrega` | Planeja os comandos, confere o checkout e roda as verificações aplicáveis. Distingue falha, execução parcial e troca de versão. |
 | `$revisar-prs-abertos Apenas acompanhe os PRs 7 e 11, sem comentar nem integrar.` | Consulta versões, revisões, discussões e CI. Acompanha o workflow do destino quando aplicável. |
 | `$conciliar-jira Confira as tarefas em Testes.` | Compara as evidências da mesma versão, detecta divergências e lista ações sem gravar. |
-| `$conciliar-jira Sincronize as entregas confirmadas deste projeto.` | O Codex aplica os ajustes permitidos pelo conector ou navegador autorizado e confere o resultado. |
+| `$conciliar-jira Sincronize as entregas confirmadas deste projeto.` | O assistente aplica os ajustes permitidos pelo conector ou navegador autorizado e confere o resultado. |
 
-O monitor lê o GitHub em rodadas limitadas durante a execução. O comparador de Jira não tem credenciais nem conexão própria. O Codex reúne os dados necessários e usa a sessão pessoal disponível. Sem acesso, registra a lacuna. O plano de ações não substitui o aceite exigido.
+O monitor lê o GitHub em rodadas limitadas durante a execução. O comparador de Jira não tem credenciais nem conexão própria. O assistente reúne os dados necessários e usa a sessão pessoal disponível. Sem acesso, registra a lacuna. O plano de ações não substitui o aceite exigido.
 
 Os scripts usam a biblioteca padrão do Python 3.11 ou posterior. Cada projeto ainda precisa das próprias ferramentas de build. O monitor de GitHub usa a CLI `gh` autenticada. Consulte o [guia dos scripts](docs/AUTOMACAO.md) para reproduzir as verificações.
 
@@ -41,13 +43,22 @@ Os scripts usam a biblioteca padrão do Python 3.11 ou posterior. Cada projeto a
 Em PowerShell 7, a partir deste clone, confira os destinos e instale.
 
 ```powershell
-./scripts/instalar.ps1 -WhatIf
-./scripts/instalar.ps1
+./scripts/instalar.ps1 -Aplicativo Todos -WhatIf
+./scripts/instalar.ps1 -Aplicativo Todos
+./scripts/instalar.ps1 -Aplicativo Todos -Verificar
 ```
 
-O instalador confere as fontes e os destinos antes de criar as junções em `$HOME/.agents/skills`. Ao atualizar uma instalação de quatro comandos, ele mantém os vínculos válidos e acrescenta os seis restantes. Se encontrar outro arquivo ou pasta com o mesmo nome, interrompe a instalação. Mantenha o clone no mesmo caminho. Para desinstalar, confira o tipo e o destino e remova apenas a junção correspondente, preservando a fonte.
+Sem `-Aplicativo`, a instalação continua limitada ao Codex. Use `Codex`, `ClaudeCode`, `Antigravity` ou `Todos`. A opção `-Verificar` confere os vínculos e os arquivos em disco sem iniciar os aplicativos.
 
-Digite `$` no Codex e escolha o comando. Se a lista não atualizar, reinicie o Codex. Consulte a [documentação de skills](https://developers.openai.com/codex/skills/).
+| Aplicativo local | Catálogo de usuário | Exemplo |
+|---|---|---|
+| Codex | `~/.agents/skills` | `$validar-entrega` |
+| Claude Code | `~/.claude/skills` | `/validar-entrega` |
+| Antigravity | `~/.gemini/config/skills` | `/validar-entrega` |
+
+O instalador confere os destinos selecionados antes de criar as junções. Mantém os vínculos válidos. Cada atualização no clone se reflete nos três catálogos locais. Se encontrar outro arquivo ou pasta com o mesmo nome, interrompe a instalação. Mantenha o clone no mesmo caminho. Para desinstalar, confira o tipo e o destino e remova apenas a junção correspondente, preservando a fonte.
+
+Abra uma conversa local no projeto e use o prefixo indicado. Se a lista não atualizar, abra uma nova sessão. A instalação não altera agentes remotos, sandboxes ou chats na web. Consulte a [documentação de skills](https://developers.openai.com/codex/skills/).
 
 ## Verificação
 
