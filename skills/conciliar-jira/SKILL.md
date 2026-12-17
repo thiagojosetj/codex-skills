@@ -74,6 +74,7 @@ Monte os dados automaticamente a partir das consultas autorizadas e de resultado
 
 - Se o perfil de validação local for um critério acordado, dê a ele o ID `testes_locais` e inclua a saída de validar.py em `validacao`. Informe em `versao` a versão da entrega que está sendo conferida, determinada independentemente do relatório. Um ID `local:…` identifica conteúdo sem commit e nunca vale como prova de um SHA publicado.
 - Se a integração via PR for necessária, forneça em `pr` o repositório, número, destino esperados e o relatório de acompanhar.py. O comparador exige o commit integrado na mesma versão e considera a CI agregada do destino. Confirme também os checks exigidos e os critérios da issue. `integracao_pr` é reservado para contexto. A integração por si só não comprova funcionalidades.
+- Somente quando o workflow e a política da branch confirmarem CI exclusiva de PR, informe `pr.ci_apenas_pr = true` e `pr.head` com o SHA completo revisado, obtido independentemente. Confira os checks específicos do PR. O monitor deve confirmar a CI da ponta, as árvores Git idênticas e a integração prevista. Inclua a validação local aprovada do merge limpo. Não use este modo para ignorar CI de push ausente, cancelada ou reprovada. Não declare execução hospedada no merge nesse caso.
 - Para uma entrega com ambas as exigências, use o exemplo abaixo em PowerShell. Aqui `$item` é uma tabela de dados já conferidos com critérios e registros, `$validacao` e `$monitor` são os objetos JSON dos scripts. Não envie os relatórios brutos ao Jira.
 
 ```powershell
