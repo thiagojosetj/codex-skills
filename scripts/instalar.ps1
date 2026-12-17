@@ -64,6 +64,8 @@ foreach ($nome in $permitidas) {
     }
 }
 $prefixos = @{ Codex = '$'; ClaudeCode = '/'; Antigravity = '/'; Pasta = '' }
+# Uma skill pode ocultar um comando antigo com o mesmo nome no menu de barras.
+$legados = @{ ClaudeCode = '.claude/commands'; Antigravity = '.gemini/config/global_workflows' }
 $resultado = foreach ($app in $catalogos.Keys) {
     $pasta = $catalogos[$app]
     for ($pai = $pasta; $pai; $pai = Split-Path -Parent $pai) {
@@ -74,6 +76,12 @@ $resultado = foreach ($app in $catalogos.Keys) {
     foreach ($nome in $permitidas) {
         $origem = Join-Path $fonte $nome
         $alvo = Join-Path $pasta $nome
+        if ($legados[$app]) {
+            $comando = Join-Path $raiz $legados[$app] "$nome.md"
+            if (Test-Path -LiteralPath $comando -PathType Leaf) {
+                throw "Conflito em $comando. Comando existente preservado."
+            }
+        }
         $item = Get-Item -LiteralPath $alvo -Force -ErrorAction SilentlyContinue
         if ($item -and ($item.LinkType -ne 'Junction' -or $item.LinkTarget -ne $origem)) {
             throw "Conflito em $alvo. Local preservado."
