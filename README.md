@@ -32,7 +32,7 @@ O comando de continuidade identifica a cópia certa e escolhe os auxiliares pert
 | `$validar-entrega` | Planeja os comandos, confere o checkout e roda as verificações aplicáveis. Distingue falha, execução parcial e troca de versão. |
 | `$revisar-prs-abertos Apenas acompanhe os PRs 7 e 11, sem comentar nem integrar.` | Consulta versões, revisões, discussões e CI. Acompanha o workflow do destino quando aplicável. |
 | `$conciliar-jira Confira as tarefas em Testes.` | Compara as evidências da mesma versão, detecta divergências e lista ações sem gravar. |
-| `$conciliar-jira Sincronize as entregas confirmadas deste projeto.` | O assistente aplica os ajustes permitidos pelo conector ou navegador autorizado e confere o resultado. |
+| `$conciliar-jira Sincronize as entregas confirmadas deste projeto.` | O assistente aplica os ajustes permitidos pelo conector, pela CLI Atlassian ou pelo navegador autorizado e confere o resultado. |
 
 O monitor lê o GitHub em rodadas limitadas durante a execução. O comparador de Jira não tem credenciais nem conexão própria. O assistente reúne os dados necessários e usa a sessão pessoal disponível. Sem acesso, registra a lacuna. O plano de ações não substitui o aceite exigido.
 

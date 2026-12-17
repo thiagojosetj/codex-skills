@@ -10,14 +10,24 @@ Determine o modo pelo pedido. Em consulta, simulação ou chamada sem objetivo d
 ## Identificar o quadro e a entrega
 
 1. Identifique os projetos e o site pessoal por instruções confirmadas. Nos oito projetos do guia local, consulte a seção Quadro Jira dos projetos em `coordenador-codex/COORDENADOR.md`. Use o mapeamento de espaço, épico, rótulo e prioridade vigente. Respeite pausas e exclusões. Não replique a autorização em outros ambientes.
-2. Confirme o destino antes de consultar dados. Se o conector mostrar apenas outro site, use o quadro pessoal em sessão autorizada do navegador quando disponível. Sem acesso, compare as fontes restantes, assinale a sincronização pendente e, apenas no modo de atualização, registre a pendência onde o projeto prevê. Não envie dados para outro site.
+2. Confirme o destino antes de consultar dados. Se o conector mostrar apenas outro site, verifique o perfil da CLI Atlassian e, se necessário, a sessão autorizada do navegador. Sem acesso, compare as fontes restantes, assinale a sincronização pendente e, apenas no modo de atualização, registre a pendência onde o projeto prevê. Não envie dados para outro site.
 3. Para cada projeto, percorra todas as páginas relevantes. Confira tarefas abertas, as em testes e as concluídas relacionadas ao pedido. Compare critérios, histórico e decisões com a retomada, branches, commits, PRs e CI da versão efetiva. Use chaves, escopo e links para identificar correspondências. Considere migrações, entregas sem PR, PRs sem chave e mais de uma tarefa no mesmo PR. Não associe por semelhança de título isolada.
 
 ## Abrir o quadro correto
 
 A partir desta skill, rode `py -B scripts/conciliar.py --acesso APP WEB` substituindo as siglas de exemplo pelas do pedido. Se o conector Jira estiver presente, acrescente `--site-conectado host` para cada host que ele listar com acesso ao Jira. Use `--guia` com o arquivo confirmado se o clone estiver em outro local. O resultado contém dados privados de navegação. Use-o apenas localmente.
 
-- Em `conector`, consulte o destino exato. Em `navegador` ou diante de recusa de acesso ao site, localize a sessão já autorizada do navegador e abra o link `quadro` do guia. Confira o domínio, o nome do quadro e os projetos. Pesquise cada sigla se a lista carregar apenas os cartões visíveis. Restaure o filtro ao terminar.
+Se não houver um conector com acesso ao site correto, procure a CLI Atlassian instalada (`Get-Command twg`). Quando disponível, use a lista de perfis somente em memória, sem imprimi-la. Exemplo com duas siglas fictícias a partir desta skill.
+
+```powershell
+$env:TWG_AGENT_DEFAULTS = '1'
+$rota = twg auth profile list -o json --output-summary none |
+    py -B scripts/conciliar.py --acesso APP WEB --perfis-twg | ConvertFrom-Json
+```
+
+- Em `conector`, consulte o destino exato. Se a consulta for recusada, repita a seleção sem esse host.
+- Em `twg`, confirme o domínio do guia e o perfil escolhido. Use sempre `--site $rota.site --profile $rota.perfil` em todas as consultas e escritas. Consulte o contrato da versão instalada. Confira os épicos e as tarefas reais em lote com `twg jira workitem get`, as URLs retornadas e o histórico com `--comments`. Confira paginação e falhas. Resolva somente os itens no escopo. Releia após a gravação. Não use o perfil padrão por conveniência nem troque de conta.
+- Em `navegador` ou se as leituras anteriores não derem acesso, localize a sessão já autorizada do navegador e abra o link `quadro` do guia. Confira o domínio, o nome do quadro e os projetos. Pesquise cada sigla se a lista carregar apenas os cartões visíveis. Restaure o filtro ao terminar.
 - A sugestão de canal não comprova autenticação. Se a conta ou o quadro não conferir, pare as escritas. Preserve as demais conexões. Não copie credenciais nem dados de sessão. Antes de registrar evidência, confira a chave, o histórico e o estado. Reabra o cartão depois e confirme a marca da evidência antes de considerar a gravação concluída.
 
 ## Comparar de forma reproduzível

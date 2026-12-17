@@ -72,7 +72,7 @@ $rota = py -B $jira --acesso APP WEB --site-conectado outro.invalid | ConvertFro
 $rota.verificar
 ```
 
-Substitua as siglas pelas do guia confirmado. Sem conector Jira, omita `--site-conectado`. O campo `verificar` indica `navegador` quando o host pessoal não está na lista. O assistente abre o link de `quadro` em uma sessão já autorizada, confirma o site e consulta as tarefas dos projetos selecionados. O script não concede acesso, não muda a conta do conector e não envia dados pela rede. Mantenha o guia e o resultado locais.
+Substitua as siglas pelas do guia confirmado. Sem conector Jira, omita `--site-conectado`. Quando o conector não der acesso e a CLI Atlassian estiver instalada, use o modo `--perfis-twg` descrito na skill. Ele recebe a lista JSON de perfis via stdin e seleciona `twg` apenas com um único perfil de produção do domínio correto. Verifique o acesso com uma leitura autenticada e informe explicitamente site e perfil a cada operação. O último canal disponível é `navegador`. O assistente abre o link de `quadro` em uma sessão já autorizada, confirma o site e consulta as tarefas dos projetos selecionados. O script não concede acesso, não muda a conta do conector e não envia dados pela rede. Mantenha o guia e o resultado locais.
 
 O assistente prepara os dados das tarefas com a autorização existente e inclui os objetos de validação e de monitoramento quando se aplicarem à mesma entrega. O comparador calcula diferenças sem rede. A marca de cada evidência permite reconhecer uma aplicação anterior. Releia a issue antes e depois da escrita autorizada. Não copie logs privados, relatórios brutos ou credenciais no Jira ou no Git.
 
