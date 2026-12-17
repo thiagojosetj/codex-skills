@@ -27,7 +27,7 @@ def pr(number, user="ana"):
 
 
 def detail(number=7, head=HEAD, base=BASE, threads=None, **changes):
-    commit = dict(oid=head, statusCheckRollup=dict(state="SUCCESS"))
+    commit = dict(oid=head, tree=dict(oid="e" * 40), statusCheckRollup=dict(state="SUCCESS"))
     data = dict(pr(number), state="OPEN", headRefOid=head, baseRefOid=base,
                 baseRefName="main", isDraft=False, reviewDecision="APPROVED",
                 commits=dict(nodes=[dict(commit=commit)]), mergeCommit=None,
@@ -73,6 +73,13 @@ class Monitor(unittest.TestCase):
             self.assertNotIn("mutation", body["query"].lower())
             self.assertEqual(body["variables"]["name"], "app")
         return json.loads(output.getvalue())
+
+    def test_trees_of_reviewed_and_merged_commits(self):
+        merge = dict(oid=OTHER, tree=dict(oid="f" * 40), statusCheckRollup=None)
+        data = self.run_cli("--pr 7", detail(state="MERGED", mergeCommit=merge))
+        row = data["prs"][0]
+        self.assertEqual((row["head_tree"], row["merge_tree"]), ("e" * 40, "f" * 40))
+        self.assertIsNone(row["merge_ci"])
 
     def test_author_scope_and_pagination(self):
         a = page([pr(1, "outra"), pr(2)], 3, "p2")

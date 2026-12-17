@@ -23,8 +23,8 @@ query Snapshot($owner:String!, $name:String!, $number:Int!, $after:String) {
     nameWithOwner
     pullRequest(number:$number) {
       number state author { login } isDraft headRefOid baseRefOid baseRefName reviewDecision
-      commits(last:1) { nodes { commit { oid statusCheckRollup { state } } } }
-      mergeCommit { oid statusCheckRollup { state } }
+      commits(last:1) { nodes { commit { oid tree { oid } statusCheckRollup { state } } } }
+      mergeCommit { oid tree { oid } statusCheckRollup { state } }
       reviewThreads(first:100, after:$after) {
         totalCount pageInfo { hasNextPage endCursor }
         nodes { id isResolved }
@@ -110,6 +110,12 @@ def ci(commit):
     return checks["state"]
 
 
+def tree(commit):
+    if commit and commit.get("tree"):
+        return oid(commit["tree"]["oid"])
+    return None
+
+
 def snapshot(repo, number, author):
     record = {}
 
@@ -128,6 +134,7 @@ def snapshot(repo, number, author):
         current = dict(repo=repo, number=number, head=head, base=oid(pr["baseRefOid"]),
                        base_branch=pr["baseRefName"], state=pr["state"], draft=pr["isDraft"],
                        ci=ci(commit), review=pr["reviewDecision"],
+                       head_tree=tree(commit), merge_tree=tree(merged),
                        merge=oid(merged["oid"]) if merged else None,
                        merge_ci=ci(merged) if merged else None)
         require(not record or current == record, "mudou_entre_paginas")
