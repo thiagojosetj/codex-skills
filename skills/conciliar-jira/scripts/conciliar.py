@@ -80,6 +80,7 @@ def lista(valor):
 def importar(item, criterios, pendencias):
     """Vincule resultados dos auxiliares sem copiar logs nem inferir aceite."""
     versao = item.get("versao")
+    validou_merge = False
     if "validacao" in item:
         rel = item["validacao"]
         if not isinstance(rel, dict) or "testes_locais" not in criterios:
@@ -101,6 +102,7 @@ def importar(item, criterios, pendencias):
         ):
             pendencias.append("validacao_inconsistente")
         else:
+            validou_merge = rel["status"] == "ok" and origem["local"] is False
             yield dict(criterio="testes_locais", versao=versao, tipo="teste",
                        resultado=rel["status"], ref=f"validar/{rel['perfil']}/{origem['hash']}")
 
@@ -122,7 +124,22 @@ def importar(item, criterios, pendencias):
         return
     if pr["unresolved"] != 0 or pr["review"] not in (None, "APPROVED"):
         pendencias.append("discussoes_pendentes")
-    if pr["merge_ci"] != "SUCCESS":
+    if alvo.get("ci_apenas_pr") is True:
+        # A CI da ponta não é uma execução no merge. Só aceite o caso verificado
+        # de árvore idêntica com nova validação local do próprio commit integrado.
+        if "workflow" in alvo or "destino" in pr:
+            pendencias.append("politica_ci_conflitante")
+        if pr["merge_ci"] not in (None, "SUCCESS"):
+            pendencias.append("ci_agregada_sem_sucesso")
+        if not validou_merge:
+            pendencias.append("validar_merge_localmente")
+        if (not re.fullmatch("[a-f0-9]{40}", pr.get("head_tree") or "")
+                or pr["head_tree"] != pr.get("merge_tree")):
+            pendencias.append("arvore_integrada_nao_confirmada")
+        if (not re.fullmatch("[a-f0-9]{40}", alvo.get("head") or "")
+                or alvo["head"] != pr.get("head") or pr.get("ci") != "SUCCESS"):
+            pendencias.append("ci_da_ponta_nao_confirmada")
+    elif pr["merge_ci"] != "SUCCESS":
         pendencias.append("ci_agregada_sem_sucesso")
     if "workflow" in alvo or "destino" in pr:
         run = pr.get("destino")

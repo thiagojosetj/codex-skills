@@ -173,6 +173,31 @@ class TestJira(unittest.TestCase):
         row["merge_ci"] = "FAILURE"
         self.assertEqual(plano(item)[0]["acoes"]["estado"], "Em andamento")
 
+    def test_ci_apenas_no_pr_exige_arvore_ponta_e_validacao_local(self):
+        ver = dict(head="abc", id="abc", local=False, hash="123")
+        val = dict(status="ok", versao=ver, perfil="demo", falhas=[], pendencias=[],
+                   etapas=[{"status": "ok", "codigo": 0}])
+        row = dict(repo="equipe/app", number=7, state="MERGED", merge="abc", base_branch="main",
+                   head="a" * 40, head_tree="b" * 40, merge_tree="b" * 40,
+                   ci="SUCCESS", unresolved=0, review=None, merge_ci=None)
+        pr = dict(repo="equipe/app", numero=7, destino="main", head=row["head"],
+                  relatorio=dict(status="ok", prs=[row]))
+        item = tarefa(criterios=["C1", "testes_locais"], validacao=val, pr=pr)
+        self.assertNotIn("estado", plano(item)[0]["acoes"])
+        pr["ci_apenas_pr"] = True
+        acoes = plano(item)[0]["acoes"]
+        self.assertEqual(acoes["estado"], "Concluído")
+        self.assertNotIn("ci", {v["tipo"] for v in acoes["registrar"].values()})
+        for campo, valor in [("head", "d" * 40), ("ci", "PENDING"), ("merge_tree", "c" * 40),
+                             ("head_tree", None), ("merge_ci", "ERROR")]:
+            original = row[campo]
+            row[campo] = valor
+            self.assertNotIn("estado", plano(item)[0]["acoes"])
+            row[campo] = original
+        self.assertNotIn("estado", plano(tarefa(pr=pr))[0]["acoes"])
+        pr["workflow"] = "ci.yml"
+        self.assertIn("politica_ci_conflitante", plano(item)[0]["pendencias"])
+
     def test_ci_de_destino_exigida(self):
         row = dict(repo="equipe/app", number=7, state="MERGED", merge="abc", base_branch="main",
                    unresolved=0, review="APPROVED", merge_ci="SUCCESS")
