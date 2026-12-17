@@ -9,7 +9,8 @@ param(
     [string]$RaizUsuario = $HOME,
     [Parameter(ParameterSetName = 'Pasta', Position = 0, Mandatory)]
     [ValidateNotNullOrEmpty()]
-    [string]$Destino
+    [string]$Destino,
+    [switch]$Verificar
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Este instalador usa junções de diretório do Windows.' }
@@ -40,6 +41,7 @@ $auxiliares = @{
     'conciliar-jira' = @('conciliar.py')
 }
 # Confira todas as fontes e catálogos antes de criar o primeiro vínculo.
+$arquivos = @{}
 foreach ($nome in $permitidas) {
     $origem = Join-Path $fonte $nome
     $fontes = @('SKILL.md', 'agents/openai.yaml')
@@ -50,8 +52,19 @@ foreach ($nome in $permitidas) {
             throw "Fonte incompleta em $arquivo"
         }
     }
+    $arquivos[$nome] = $fontes
+    # O catálogo usa cabeçalho simples com um nome e uma descrição por linha.
+    $texto = Get-Content -LiteralPath (Join-Path $origem 'SKILL.md') -Encoding utf8 -Raw
+    $partes = $texto -split '(?m)^---\r?$', 3
+    if ($partes.Count -ne 3 -or $partes[0] -or !$partes[2].Trim() -or
+        $partes[1] -cnotmatch "(?m)^name: +$nome\s*$" -or
+        $partes[1] -cnotmatch '(?m)^description: +\S' -or
+        $partes[1] -match '(?m)^(disable-slash-command|disable-model-invocation): +true\b|^user-invocable: +false\b') {
+        throw "Metadados incompatíveis com a descoberta das skills em $origem"
+    }
 }
-$pendentes = foreach ($app in $catalogos.Keys) {
+$prefixos = @{ Codex = '$'; ClaudeCode = '/'; Antigravity = '/'; Pasta = '' }
+$resultado = foreach ($app in $catalogos.Keys) {
     $pasta = $catalogos[$app]
     for ($pai = $pasta; $pai; $pai = Split-Path -Parent $pai) {
         if (Test-Path -LiteralPath $pai -PathType Leaf) {
@@ -62,17 +75,31 @@ $pendentes = foreach ($app in $catalogos.Keys) {
         $origem = Join-Path $fonte $nome
         $alvo = Join-Path $pasta $nome
         $item = Get-Item -LiteralPath $alvo -Force -ErrorAction SilentlyContinue
-        if ($item) {
-            if ($item.LinkType -eq 'Junction' -and $item.LinkTarget -eq $origem) {
-                Write-Host "Já instalado em $alvo"
-                continue
-            }
+        if ($item -and ($item.LinkType -ne 'Junction' -or $item.LinkTarget -ne $origem)) {
             throw "Conflito em $alvo. Local preservado."
         }
-        [pscustomobject]@{ Pasta = $pasta; Alvo = $alvo; Origem = $origem }
+        if ($Verificar) {
+            if (!$item) { throw "Vínculo ausente em $alvo" }
+            foreach ($relativo in $arquivos[$nome]) {
+                if (!(Test-Path -LiteralPath (Join-Path $alvo $relativo) -PathType Leaf)) {
+                    throw "Arquivo inacessível em $alvo/$relativo"
+                }
+            }
+            [pscustomobject]@{
+                Aplicativo = $app
+                Comando = $prefixos[$app] + $nome
+                Arquivo = Join-Path $alvo 'SKILL.md'
+                Origem = $origem
+            }
+        } elseif ($item) {
+            Write-Host "Já instalado em $alvo"
+        } else {
+            [pscustomobject]@{ Pasta = $pasta; Alvo = $alvo; Origem = $origem }
+        }
     }
 }
-foreach ($link in $pendentes) {
+if ($Verificar) { return $resultado }
+foreach ($link in $resultado) {
     if ($PSCmdlet.ShouldProcess($link.Alvo, "Vincular a $($link.Origem)")) {
         [void][IO.Directory]::CreateDirectory($link.Pasta)
         New-Item -ItemType Junction -Path $link.Alvo -Target $link.Origem -ErrorAction Stop |
