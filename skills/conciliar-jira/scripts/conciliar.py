@@ -47,7 +47,7 @@ def quadro(texto):
     return site, projetos
 
 
-def acesso(guia, siglas, sites):
+def acesso(guia, siglas, sites, perfis=None):
     """Escolha o canal que deve ser conferido. Não abre páginas nem concede acesso."""
     site, projetos, url = ler_quadro(guia)
     selecao = {}
@@ -56,8 +56,19 @@ def acesso(guia, siglas, sites):
             raise ValueError("Projeto ausente no quadro pessoal")
         pai, rotulo = projetos[sigla]
         selecao[sigla] = dict(pai=pai, rotulo=rotulo, epico=f"https://{site}/browse/{pai}")
-    return dict(site=site, quadro=url, projetos=selecao,
-                verificar="conector" if site in {s.lower() for s in sites} else "navegador")
+    rota = dict(site=site, quadro=url, projetos=selecao, verificar="navegador")
+    if site in {s.lower() for s in sites}:
+        rota.update(verificar="conector")
+    elif perfis is not None:
+        # Ignore o perfil padrão. Uma entrada local não comprova a autorização no Jira.
+        candidatos = [
+            p.get("name") for p in perfis["data"]["profiles"]
+            if p.get("site") == site and p.get("domain", site) == site and p.get("environment") == "prod"
+        ]
+        if len(candidatos) == 1 and isinstance(candidatos[0], str) and re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_.-]*", candidatos[0]):
+            rota.update(verificar="twg", perfil=candidatos[0])
+    return rota
 
 
 def lista(valor):
@@ -267,18 +278,23 @@ def main():
                         help="Localizar o quadro e os épicos antes da consulta, sem ler JSON")
     parser.add_argument("--site-conectado", action="append", default=[], metavar="HOST",
                         help="Host anunciado pelo conector para --acesso. Repita por site")
+    parser.add_argument("--perfis-twg", action="store_true",
+                        help="Usar em --acesso com a lista JSON de perfis da CLI Atlassian via stdin")
     args = parser.parse_args()
     try:
         guia = args.guia.read_text(encoding="utf-8-sig")
         if args.acesso:
             if args.arquivo:
                 parser.error("--acesso não aceita um arquivo de tarefas")
-            saida = acesso(guia, args.acesso, args.site_conectado)
+            perfis = json.loads(sys.stdin.buffer.read()) if args.perfis_twg else None
+            saida = acesso(guia, args.acesso, args.site_conectado, perfis)
         else:
-            if args.site_conectado:
-                parser.error("--site-conectado requer --acesso")
+            if args.site_conectado or args.perfis_twg:
+                parser.error("Os seletores de canal requerem --acesso")
             dados = args.arquivo.read_bytes() if args.arquivo else sys.stdin.buffer.read()
             saida = conciliar(json.loads(dados), guia)
+    except (KeyError, AttributeError):
+        parser.error("Estrutura de dados não reconhecida")
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     print(json.dumps(saida, indent=2, sort_keys=True))
