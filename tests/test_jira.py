@@ -37,6 +37,32 @@ def plano(*itens):
 
 
 class TestJira(unittest.TestCase):
+    def test_escolher_canal_pelo_host_sem_expor_outros_sites(self):
+        with TemporaryDirectory() as tmp:
+            guia = Path(tmp) / "guia.md"
+            url = "https://demo.invalid/jira/people/test%3A1/boards/5"
+            guia.write_text(GUIA.replace("https://demo.invalid/board", url), encoding="utf-8")
+            cmd = [sys.executable, "-B", str(SCRIPT), "--guia", str(guia), "--acesso", "WEB"]
+            rota = json.loads(subprocess.check_output(cmd, input=b"ignorar"))
+            self.assertEqual(rota["verificar"], "navegador")
+            self.assertEqual(rota["quadro"], url)
+            self.assertEqual(rota["projetos"], {
+                "WEB": dict(pai="WEB-9", rotulo="web", epico="https://demo.invalid/browse/WEB-9")})
+            outro = cmd + ["--site-conectado", "demo.invalid.outro.invalid"]
+            self.assertEqual(json.loads(subprocess.check_output(outro)), rota)
+            ambos = outro + ["--site-conectado", "DEMO.INVALID"]
+            self.assertEqual(json.loads(subprocess.check_output(ambos)), {**rota, "verificar": "conector"})
+
+    def test_recusar_guia_ambiguo_ou_fora_do_escopo(self):
+        acesso = runpy.run_path(str(SCRIPT))["acesso"]
+        for guia in [GUIA.replace("https:", "http:"),
+                     GUIA.replace("/board)", "/board?campo=privado)"),
+                     GUIA.replace("duas", "[quadro Projetos pessoais](https://demo.invalid/outro) duas")]:
+            with self.assertRaises(ValueError):
+                acesso(guia, ["WEB"], [])
+        with self.assertRaises(ValueError):
+            acesso(GUIA, ["APP", "DEV"], [])
+
     def test_aplicar_e_reler_nao_repete(self):
         item = tarefa(chave="WEB-2", pai=None, rotulos=["extra"], evidencias=[prova(), prova()])
         acoes = plano(item)[0]["acoes"]
